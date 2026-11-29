@@ -83,7 +83,7 @@ test('The resume match page offers an upload and the ranked job list, and says t
   const html = await fs.readFile(path.resolve('dist/resume-match.html'), 'utf8');
   assert.match(html, /<input id="resume-file" class="sr-only" type="file" accept="\.pdf,\.docx/);
   assert.match(html, /<label class="primary-button resume-upload-button" for="resume-file">Choose a file<\/label>/);
-  assert.match(html, /data-resume-jobs-list/); assert.match(html, /Live jobs, highest chance first/);
+  assert.match(html, /data-resume-jobs-list/); assert.match(html, /Live jobs, from 100% match down to 10%/);
   assert.match(html, /never uploaded or sent to WILSY/);
   for(const file of ['resume-jobs-core.js', 'resume-file.js']) await fs.access(path.resolve('dist/js', file));
 });

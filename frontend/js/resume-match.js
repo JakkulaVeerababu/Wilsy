@@ -1,6 +1,9 @@
 import {RESUME_KEY, RESUME_MAX, RESUME_HANDOFF} from './resume-core.js';
 import {jobFit} from './fit-core.js';
-import {resumeYears, rankJobs, searchSkills} from './resume-jobs-core.js';
+import {resumeYears, rankJobs, searchSkills, matchBands} from './resume-jobs-core.js';
+import {resumeContacts} from './resume-contacts.js';
+import {applyKit} from './apply-kit-core.js';
+import {readTracker, writeTracker, trackJob, snapshot} from './tracker-core.js';
 import {readResumeFile} from './resume-file.js';
 import {findSkills, skillEvidence} from './skills-core.js';
 import {searchJobs} from './data-client.js';
@@ -87,36 +90,107 @@ if(root) {
   resume.addEventListener('input', fillYears);
   yearsInput?.addEventListener('input', later);
 
-  // Matching jobs: live jobs for the resume's main skills, scored here and listed highest chance first.
-  const PER_SKILL_PAGES = 2;
-  let jobsRequest = 0, jobsCounted = false;
+  // Matching jobs: live jobs for the resume's main skills (and, with a place or stage chosen, every such job),
+  // scored here and grouped from the best match down to 10%.
+  const PER_SKILL_PAGES = 3, WIDE_PAGES = 5, SHOW_STEP = 25;
+  const countryInput = root.querySelector('#resume-country'), stageInput = root.querySelector('#resume-stage');
+  let jobsRequest = 0, jobsCounted = false, ranked = [], shown = SHOW_STEP;
+  const queue = new Map(); // job id → match, in the order picked
+  const tone = s => s >= 70 ? 'high' : s >= 45 ? 'good' : s >= 25 ? 'fair' : 'low';
   const card = r => {
-    const j = r.job, link = applyUrl(j.apply_url), tone = r.score >= 70 ? 'high' : r.score >= 45 ? 'good' : r.score >= 25 ? 'fair' : 'low';
+    const j = r.job, link = applyUrl(j.apply_url), id = String(j.id);
     const where = [j.location || j.city, j.work_mode && j.work_mode !== 'unspecified' ? j.work_mode.replace(/^./, c => c.toUpperCase()) : ''].filter(Boolean).join(' · ');
-    return `<li class="resume-job-card"><div class="resume-job-score is-${tone}"><strong>${r.score}%</strong><span>${e(r.chance)}</span></div>
+    return `<li class="resume-job-card"><div class="resume-job-score is-${tone(r.score)}"><strong>${r.score}%</strong><span>${e(r.chance)}</span></div>
       <div class="resume-job-body"><h3><a href="${e(jobPath(j))}">${e(j.title)}</a></h3><p class="resume-job-meta">${e(j.company)}${where ? ` · ${e(where)}` : ''}</p>
       <div class="match-meter" role="img" aria-label="${r.score}% estimated match"><span style="width:${r.score}%"></span></div>
       <p class="resume-job-skills"><strong>You show:</strong> ${e([...r.matched, ...r.close.map(([s, near]) => `${s} (via ${near})`)].join(', '))}${r.missing.length ? `<br><strong>Missing:</strong> ${e(r.missing.slice(0, 6).join(', '))}${r.missing.length > 6 ? ` and ${r.missing.length - 6} more` : ''}` : ''}</p>
       ${r.gap ? `<p class="resume-job-note">Asks for ${r.asks}+ years of experience.</p>` : ''}
-      <p class="resume-job-actions"><a href="${e(jobPath(j))}">See the job</a><a href="/resume-match?job=${encodeURIComponent(j.id)}">Check my resume against it</a>${link ? `<a href="${e(link)}" target="_blank" rel="noopener noreferrer">Apply on ${e(j.company)}’s site</a>` : ''}</p></div></li>`;
+      <p class="resume-job-actions">${link ? `<label class="resume-queue-pick"><input type="checkbox" data-queue="${e(id)}"${queue.has(id) ? ' checked' : ''}> Add to apply list</label>` : ''}<a href="${e(jobPath(j))}">See the job</a><a href="/resume-match?job=${encodeURIComponent(id)}">Full fit check</a>${link ? `<a href="${e(link)}" target="_blank" rel="noopener noreferrer">Apply on ${e(j.company)}’s site</a>` : ''}</p></div></li>`;
   };
+  function showRanked(skills, years) {
+    const list_ = ranked.slice(0, shown);
+    const bands = matchBands(list_);
+    list.innerHTML = `<p class="resume-jobs-summary">${ranked.length} live job${ranked.length === 1 ? '' : 's'} match your resume from 10% up (${e(skills.slice(0, 8).join(', '))}${skills.length > 8 ? '…' : ''}${years != null ? `; ${years} year${years === 1 ? '' : 's'} of experience` : ''}). Best match first.</p>
+      ${bands.map(b => `<section class="resume-band"><h3 class="resume-band-head"><span>${e(b.label)}</span> ${b.min}–${b.max}% · ${b.items.length}</h3><ol class="resume-job-list">${b.items.map(card).join('')}</ol></section>`).join('')}
+      ${ranked.length > shown ? `<button class="secondary-button resume-more" type="button" data-resume-more>Show ${Math.min(SHOW_STEP, ranked.length - shown)} more matches</button>` : ''}`;
+    list._skills = skills; list._years = years;
+  }
   async function findJobs() {
     const text = resume.value.trim(), skills = findSkills(text);
     if(!text) { list.innerHTML = '<p class="match-empty">Upload or paste your resume first.</p>'; return; }
     if(!skills.length) { list.innerHTML = '<p class="match-empty">No skills we recognise appear in this resume. Make sure it lists your tools and technologies, such as Python, SQL or React.</p>'; return; }
     const typed = yearsInput.value.trim(), years = typed !== '' && Number.isFinite(Number(typed)) ? Math.max(0, Number(typed)) : resumeYears(text);
+    const where = {}; if(countryInput?.value) where.country = countryInput.value; if(stageInput?.value) where.stage = stageInput.value;
     const current = ++jobsRequest, query = searchSkills(skills);
     findButton.disabled = true; list.setAttribute('aria-busy', 'true');
-    list.innerHTML = `<p class="match-empty">Searching live jobs for ${e(query.join(', '))}…</p>`;
-    const pages = await Promise.allSettled(query.flatMap(skill => Array.from({length: PER_SKILL_PAGES}, (_, i) => searchJobs({skill}, i * 20))));
+    list.innerHTML = `<p class="match-empty">Reading live jobs for ${e(query.join(', '))}${where.country ? ` in ${e(where.country)}` : ''} and scoring each one against your resume…</p>`;
+    const calls = query.flatMap(skill => Array.from({length: PER_SKILL_PAGES}, (_, i) => searchJobs({...where, skill}, i * 20)));
+    if(where.country || where.stage) calls.push(...Array.from({length: WIDE_PAGES}, (_, i) => searchJobs(where, i * 20)));
+    const pages = await Promise.allSettled(calls);
     if(current !== jobsRequest) return;
     findButton.disabled = false; list.setAttribute('aria-busy', 'false');
     const jobs = pages.filter(p => p.status === 'fulfilled').flatMap(p => p.value?.jobs || []);
-    if(!jobs.length) { list.innerHTML = `<p class="match-empty">${pages.every(p => p.status === 'rejected') ? 'Couldn’t reach the live jobs. Try again in a moment.' : 'No live jobs ask for these skills right now. Try again tomorrow: new jobs arrive every hour.'}</p>`; return; }
-    const ranked = rankJobs(jobs, skills, years).slice(0, 30);
+    if(!jobs.length) { list.innerHTML = `<p class="match-empty">${pages.every(p => p.status === 'rejected') ? 'Couldn’t reach the live jobs. Try again in a moment.' : 'No live jobs ask for these skills with these filters right now. Try “Anywhere” or “Any stage”.'}</p>`; return; }
+    ranked = rankJobs(jobs, skills, years).filter(r => r.score >= 10); shown = SHOW_STEP;
+    if(!ranked.length) { list.innerHTML = '<p class="match-empty">No job matched 10% or more. Try “Anywhere” or “Any stage”, or add the tools you know to your resume.</p>'; return; }
     if(!jobsCounted) { jobsCounted = true; track('tool_use', {tool: 'resume_jobs'}); }
-    list.innerHTML = `<p class="resume-jobs-summary">${ranked.length} live job${ranked.length === 1 ? '' : 's'} for your skills (${e(skills.slice(0, 8).join(', '))}${skills.length > 8 ? '…' : ''})${years != null ? `, with ${years} year${years === 1 ? '' : 's'} of experience` : ''}. Highest chance first.</p><ol class="resume-job-list">${ranked.map(card).join('')}</ol>`;
+    showRanked(skills, years);
   }
   findButton?.addEventListener('click', findJobs);
+  [countryInput, stageInput].forEach(el => el?.addEventListener('change', () => { if(resume.value.trim()) findJobs(); }));
+  list.addEventListener('click', event => {
+    if(event.target.closest('[data-resume-more]')) { shown += SHOW_STEP; showRanked(list._skills, list._years); }
+  });
+
+  // The apply list: picked jobs, one at a time, each with its cover letter and the resume's contact details
+  // ready to copy. WILSY opens the employer's page; the person checks the form and presses Submit there.
+  const bar = root.querySelector('[data-queue-bar]'), dialog = root.querySelector('[data-queue-dialog]');
+  let step = 0;
+  const syncBar = () => {
+    bar.hidden = !queue.size;
+    bar.querySelector('[data-queue-count]').textContent = `${queue.size} job${queue.size === 1 ? '' : 's'} in your apply list`;
+  };
+  list.addEventListener('change', event => {
+    const box = event.target.closest('[data-queue]'); if(!box) return;
+    const r = ranked.find(x => String(x.job.id) === box.dataset.queue);
+    if(box.checked && r) queue.set(box.dataset.queue, r); else queue.delete(box.dataset.queue);
+    syncBar();
+  });
+  bar.querySelector('[data-queue-clear]').addEventListener('click', () => { queue.clear(); list.querySelectorAll('[data-queue]').forEach(b => { b.checked = false; }); syncBar(); });
+  bar.querySelector('[data-queue-top]').addEventListener('click', () => {
+    ranked.filter(r => applyUrl(r.job.apply_url)).slice(0, 10).forEach(r => queue.set(String(r.job.id), r));
+    list.querySelectorAll('[data-queue]').forEach(b => { b.checked = queue.has(b.dataset.queue); }); syncBar();
+  });
+  const copyRow = (label, value) => value ? `<li><span>${e(label)}</span><code>${e(value)}</code><button type="button" class="text-button" data-copy="${e(value)}">Copy</button></li>` : '';
+  function showStep() {
+    const items = [...queue.values()];
+    if(step >= items.length) {
+      dialog.querySelector('[data-queue-body]').innerHTML = `<h2>All done</h2><p>You went through ${items.length} job${items.length === 1 ? '' : 's'}. The ones you applied to are in your <a href="/tracker">application tracker</a> as Applied, so you can follow up in a week.</p><button class="primary-button" type="button" data-queue-close>Close</button>`;
+      return;
+    }
+    const r = items[step], j = r.job, link = applyUrl(j.apply_url), c = resumeContacts(resume.value);
+    const kit = applyKit({resume: resume.value, name: c.name, job: {title: j.title, company: j.company, description: [j.title, [...(j.skills || []), ...(j.tech_stack || [])].join(', '), sourceText(j.description)].join('\n\n')}});
+    dialog.querySelector('[data-queue-body]').innerHTML = `<p class="eyebrow">JOB ${step + 1} OF ${items.length} · ${r.score}% MATCH</p>
+      <h2>${e(j.title)}</h2><p class="resume-job-meta">${e(j.company)}${j.location ? ` · ${e(j.location)}` : ''}</p>
+      <ol class="queue-steps"><li><strong>Open the application.</strong> It opens in a new tab on ${e(j.company)}’s own site. <a class="primary-button" href="${e(link)}" target="_blank" rel="noopener noreferrer" data-queue-open>Open the application</a></li>
+      <li><strong>Fill the form.</strong> Copy your details below, or click the <a href="https://github.com/JakkulaVeerababu/Wilsy/tree/main/extension" target="_blank" rel="noopener noreferrer">WILSY Apply Helper</a> browser extension to fill them in one go.<ul class="queue-copy">${copyRow('Name', c.name)}${copyRow('Email', c.email)}${copyRow('Phone', c.phone)}${copyRow('LinkedIn', c.linkedin)}${copyRow('GitHub', c.github)}${copyRow('Portfolio', c.portfolio)}</ul>
+      ${[c.name, c.email, c.phone].some(v => !v) ? '<p class="salary-note">Some details weren’t found in your resume; type them in the form yourself.</p>' : ''}</li>
+      <li><strong>Cover letter, if they ask.</strong> A draft from your own resume lines. Read it and make it yours.<textarea class="queue-letter" rows="9" aria-label="Cover letter draft">${e(kit.letter)}</textarea><button type="button" class="text-button" data-copy-letter>Copy the letter</button></li>
+      <li><strong>Check everything and press Submit</strong> on their site, then come back here.</li></ol>
+      <div class="queue-actions"><button class="primary-button" type="button" data-queue-done>I applied, next job</button><button class="secondary-button" type="button" data-queue-skip>Skip this one</button><button class="text-button" type="button" data-queue-close>Stop for now</button></div>`;
+  }
+  bar.querySelector('[data-queue-start]').addEventListener('click', () => { step = 0; showStep(); dialog.showModal(); track('tool_use', {tool: 'apply_list', jobs: queue.size}); });
+  dialog.addEventListener('click', async event => {
+    const t = event.target;
+    if(t === dialog || t.closest('[data-queue-close]')) return dialog.close();
+    const copy = t.closest('[data-copy]')?.dataset.copy ?? (t.closest('[data-copy-letter]') ? dialog.querySelector('.queue-letter')?.value : null);
+    if(copy != null) { try { await navigator.clipboard.writeText(copy); t.textContent = 'Copied'; setTimeout(() => { t.textContent = t.matches('[data-copy-letter]') ? 'Copy the letter' : 'Copy'; }, 1500); } catch { t.textContent = 'Select and copy'; } return; }
+    if(t.closest('[data-queue-done]')) {
+      const r = [...queue.values()][step];
+      try { writeTracker(localStorage, trackJob(readTracker(localStorage), {id: r.job.id, ...snapshot(r.job, {path: jobPath(r.job)})}, 'applied')); window.dispatchEvent(new Event('wilsy:saved')); } catch {}
+      step++; return showStep();
+    }
+    if(t.closest('[data-queue-skip]')) { step++; return showStep(); }
+  });
   fillYears();
 }

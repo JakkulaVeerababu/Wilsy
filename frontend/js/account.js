@@ -12,7 +12,8 @@ const shown=()=>inline||!!dialog?.open;
 const METHOD_KEY='wilsy-sign-in-method'; // remembers a Google or GitHub sign-in across the redirect, for analytics
 
 function plural(n,word){return `${n} ${word}${n===1?'':'s'}`;}
-function label(){if(button)button.textContent=auth.session()?'Account':'Sign in';}
+// The header button and every signed-in/signed-out block on the page (see .only-signed-in in site.css).
+function label(){const s=!!auth.session();document.documentElement.classList.toggle('is-signed-in',s);if(button)button.textContent=s?'Account':'Sign in';}
 
 const OAUTH_NAMES={google:'Google',github:'GitHub'};
 // The providers' own marks, as their brand guidelines ask for sign-in buttons.

@@ -877,3 +877,12 @@ html body .site-footer.premium-footer .footer-base .footer-giant span{display:in
 .job-history p{margin:4px 0 0;color:var(--ink-soft)}
 .job-history.is-warn{border-color:color-mix(in srgb,#b26a00 45%,transparent);background:color-mix(in srgb,#b26a00 7%,var(--surface))}
 .job-history.is-warn strong{color:#9a5b00}
+
+/* Phone fixes (29 Nov 2026): the sticky header already takes its own space, so the heading needs no
+   extra top gap; the search help is one line; buttons keep their labels on one line. */
+@media(max-width:760px){
+  html body.jobs-page .jobs-page-heading{padding-top:20px!important}
+  .jobs-tips-more{display:none}
+  html body .job-workbench>button,html body .saved-searches>summary{white-space:nowrap;font-size:12px}
+}
+.jobs-tips-match{font-weight:650;color:var(--blue);white-space:nowrap}

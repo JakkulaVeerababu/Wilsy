@@ -16,3 +16,6 @@ html.dark-theme svg:not(.icon) {
 }
 
 html:not(.dark-theme) .brand img { filter: invert(1) hue-rotate(180deg); }
+
+/* Signed in or out: set before first paint in the page head, kept current by js/account.js. */
+html:not(.is-signed-in) .only-signed-in,html.is-signed-in .only-signed-out{display:none!important}

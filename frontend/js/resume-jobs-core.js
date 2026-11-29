@@ -87,3 +87,12 @@ export function searchSkills(skills, max = 6) {
   const priority = ['Python', 'Java', 'JavaScript', 'TypeScript', 'React', 'SQL', 'Node.js', 'AWS', 'Machine learning', 'Go', 'C++', 'Kubernetes', 'Docker'];
   return [...skills].sort((a, b) => (priority.indexOf(a) + 1 || 99) - (priority.indexOf(b) + 1 || 99)).slice(0, max);
 }
+
+/** Matches grouped from the best down: 90–100%, 70–89%, 50–69%, 30–49% and 10–29%. Below 10% is left out. */
+export const BANDS = [[90, 'Top matches'], [70, 'Strong matches'], [50, 'Good matches'], [30, 'Partial matches'], [10, 'Stretch roles']];
+export function matchBands(ranked) {
+  return BANDS.map(([min], i) => {
+    const max = i ? BANDS[i - 1][0] - 1 : 100;
+    return {min, max, label: BANDS[i][1], items: ranked.filter(r => r.score >= min && r.score <= max)};
+  }).filter(b => b.items.length);
+}
