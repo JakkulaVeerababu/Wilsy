@@ -1,0 +1,41 @@
+# The daily WILSY post in a Telegram channel (collectors/telegram.mjs): internships and fresher jobs in India
+# found in the last 24 hours. It posts only when both secrets below exist; until then every run just prints the
+# post in the log. The owner makes the bot with Telegram's @BotFather and adds it to the channel as an admin:
+#   TELEGRAM_BOT_TOKEN  the bot's token
+#   TELEGRAM_CHAT_ID    the channel, e.g. @wilsyjobs, or its numeric id
+# The log shows the post (it is public anyway) and never the token.
+name: Telegram post
+on:
+  schedule:
+    - cron: '30 4 * * *' # 10:00 IST
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Dry run (print the post, send nothing)
+        type: boolean
+        required: false
+        default: true
+permissions:
+  contents: read
+concurrency:
+  group: telegram-post
+  cancel-in-progress: false
+jobs:
+  post:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - run: npm ci --omit=dev
+      - name: ${{ (github.event_name == 'schedule' || inputs.dry_run == false || inputs.dry_run == 'false') && 'Post today’s roles' || 'Dry run Telegram post' }}
+        env:
+          # Job tables are on Heroku Postgres when the repository variable WILSY_JOBS_DB is 'heroku' (collectors/pg-rest.mjs).
+          JOBS_DATABASE_URL: ${{ vars.WILSY_JOBS_DB == 'heroku' && secrets.HEROKU_DATABASE_URL || '' }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          # The daily schedule posts once both secrets exist; a manual run posts only with "dry_run" unticked.
+          WILSY_TELEGRAM_SEND: ${{ (github.event_name == 'schedule' || inputs.dry_run == false || inputs.dry_run == 'false') && '1' || '0' }}
+        run: node collectors/telegram.mjs
