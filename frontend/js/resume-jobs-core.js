@@ -53,29 +53,54 @@ export const chanceLabel = score => CHANCES.find(([min]) => score >= min)[1];
  * 12 points for each year the job asks for beyond what the resume shows (at most 40). Entry-level roles
  * get 5 points for a resume with under a year of experience. null when the job names no skill WILSY knows.
  */
-export function scoreJob(job, skills, years) {
+// The kind of role a job title or resume headline names. Engineering and data are close enough to count as one.
+const FAMILIES = [
+  ['product', /\bproduct (manager|owner|lead|management)\b|\b(apm|pm)\b/i],
+  ['design', /\b(designer|ux|ui\/ux|user experience|visual design)\b/i],
+  ['business', /\b(sales|marketing|business development|account (executive|manager)|growth marketer|seo|content writer|customer success|bdr|sdr)\b/i],
+  ['people', /\b(recruiter|talent acquisition|human resources|hr (manager|executive|generalist|business partner))\b/i],
+  ['finance', /\b(accountant|chartered accountant|finance (manager|analyst|executive)|auditor|tax (analyst|associate)|bookkeep)/i],
+  ['engineering', /\b(engineer|developer|programmer|sde|devops|sre|architect|data scientist|data analyst|machine learning|ml engineer|full[- ]?stack|back[- ]?end|front[- ]?end)\b/i],
+];
+/** The kind of role a title names ('engineering', 'product', 'design', 'business', 'people', 'finance'), or null. */
+export function roleFamily(title) {
+  const text = String(title || '');
+  return FAMILIES.find(([, re]) => re.test(text))?.[0] || null;
+}
+/** The kind of role a resume is for, from its headline (the first lines), or null when it doesn't say. */
+export function resumeFamily(text) {
+  for(const line of String(text || '').split(/\n/).slice(0, 8)) { const f = roleFamily(line); if(f) return f; }
+  return null;
+}
+// A job that names few skills gives little evidence: one skill can't make it more than a 70% match, two 85%.
+const evidenceCap = n => Math.min(100, 55 + 15 * n);
+
+export function scoreJob(job, skills, years, family = null) {
   const want = jobWants(job), mine = new Set(skills);
   if(!want.length) return null;
   const matched = want.filter(s => mine.has(s));
   const close = want.filter(s => !mine.has(s)).map(s => [s, relatedIn(s, mine)]).filter(([, near]) => near);
   const missing = want.filter(s => !mine.has(s) && !close.some(([c]) => c === s));
-  let score = (matched.length + close.length / 2) / want.length * 100;
+  let score = Math.min(evidenceCap(want.length), (matched.length + close.length / 2) / want.length * 100);
+  // A different kind of role (an engineer's resume and a product manager job) is a stretch whatever the skills.
+  const jobKind = roleFamily(job.title), otherRole = !!(family && jobKind && family !== jobKind);
+  if(otherRole) score -= 35;
   const asks = Number.isFinite(Number(job.experience_min)) && job.experience_min !== null ? Number(job.experience_min) : null;
   const gap = years != null && asks != null ? Math.max(0, asks - years) : 0;
   score -= Math.min(40, gap * 12);
   const entry = job.is_fresher === true || job.is_new_grad === true || job.is_internship === true || /^(entry|fresher|intern)/i.test(job.career_stage || '');
   if(entry && years != null && years < 1) score += 5;
   score = Math.round(Math.min(100, Math.max(0, score)));
-  return {job, score, chance: chanceLabel(score), matched, close, missing, asks, gap};
+  return {job, score, chance: chanceLabel(score), matched, close, missing, asks, gap, otherRole};
 }
 
 /** Jobs ranked from the highest chance to the lowest; ties go to more matched skills, then the newest. */
-export function rankJobs(jobs, skills, years) {
+export function rankJobs(jobs, skills, years, family = null) {
   const seen = new Set(), out = [];
   for(const job of jobs) {
     if(!job || seen.has(job.id)) continue;
     seen.add(job.id);
-    const r = scoreJob(job, skills, years);
+    const r = scoreJob(job, skills, years, family);
     if(r && r.matched.length + r.close.length > 0) out.push(r);
   }
   const time = r => Date.parse(r.job.posted_at || r.job.first_seen_at || '') || 0;

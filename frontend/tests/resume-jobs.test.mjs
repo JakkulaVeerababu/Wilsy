@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import zlib from 'node:zlib';
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import {resumeYears, jobWants, scoreJob, rankJobs, chanceLabel, searchSkills} from '../js/resume-jobs-core.js';
+import {resumeYears, resumeFamily, roleFamily, jobWants, scoreJob, rankJobs, chanceLabel, searchSkills} from '../js/resume-jobs-core.js';
 import {docxText, unzipEntry, readResumeFile} from '../js/resume-file.js';
 
 const NOW = new Date('2026-11-23T00:00:00Z');
@@ -42,8 +42,24 @@ test('Jobs are ranked from the highest chance to the lowest, once each, leaving 
     job({id: 3, skills: ['Figma']}), job({id: 4, skills: ['Python', 'SQL'], posted_at: '2026-11-22'}), job({id: 5, skills: ['Python', 'SQL', 'Kafka', 'Docker'], experience_min: 1})];
   const ranked = rankJobs(jobs, ['Python', 'SQL'], 0);
   assert.deepEqual(ranked.map(r => r.job.id), [4, 2, 1, 5], 'ties: the newer job first; job 3 shares no skill');
-  assert.deepEqual(ranked.map(r => r.score), [100, 100, 50, 38]);
+  assert.deepEqual(ranked.map(r => r.score), [85, 85, 50, 38], 'a job naming two skills tops out at 85%');
   assert.deepEqual(searchSkills(['Figma', 'SQL', 'Python', 'React', 'Excel', 'AWS', 'Java', 'Go'], 4), ['Python', 'Java', 'React', 'SQL']);
+});
+
+test('One shared skill is not a 100% match, and a different kind of role is a stretch', () => {
+  // Seen live: a Product Manager job naming only SQL scored 100% for a software engineer's resume.
+  const pm = job({title: 'Product Manager', skills: ['SQL']}), dev = ['JavaScript', 'React', 'SQL', 'Python'];
+  assert.equal(scoreJob(pm, dev, 2).score, 70, 'one skill: at most 70%');
+  assert.equal(scoreJob(job({skills: ['SQL', 'Python']}), dev, 2).score, 85, 'two skills: at most 85%');
+  assert.equal(scoreJob(job({skills: ['SQL', 'Python', 'React']}), dev, 2).score, 100, 'three or more: no cap');
+  const family = resumeFamily('Priya Sharma\npriya@example.com\nSoftware Engineer, 2 years');
+  assert.equal(family, 'engineering');
+  const r = scoreJob(pm, dev, 2, family);
+  assert.equal(r.score, 35); assert.equal(r.otherRole, true);
+  assert.equal(scoreJob(job({title: 'Data Scientist', skills: ['SQL', 'Python', 'React']}), dev, 2, family).score, 100, 'engineering and data count as one');
+  assert.equal(scoreJob(pm, dev, 2, null).otherRole, false, 'no headline: no penalty');
+  assert.deepEqual(['Senior Product Designer', 'Account Executive', 'Talent Acquisition Partner', 'Backend Developer', 'Operations Lead'].map(roleFamily),
+    ['design', 'business', 'people', 'engineering', null]);
 });
 
 // A minimal .docx: a zip holding word/document.xml, deflated as Word does.

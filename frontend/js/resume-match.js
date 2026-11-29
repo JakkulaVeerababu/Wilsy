@@ -1,6 +1,6 @@
 import {RESUME_KEY, RESUME_MAX, RESUME_HANDOFF} from './resume-core.js';
 import {jobFit} from './fit-core.js';
-import {resumeYears, rankJobs, searchSkills, matchBands} from './resume-jobs-core.js';
+import {resumeYears, resumeFamily, rankJobs, searchSkills, matchBands} from './resume-jobs-core.js';
 import {resumeContacts} from './resume-contacts.js';
 import {applyKit} from './apply-kit-core.js';
 import {readTracker, writeTracker, trackJob, snapshot} from './tracker-core.js';
@@ -105,6 +105,7 @@ if(root) {
       <div class="match-meter" role="img" aria-label="${r.score}% estimated match"><span style="width:${r.score}%"></span></div>
       <p class="resume-job-skills"><strong>You show:</strong> ${e([...r.matched, ...r.close.map(([s, near]) => `${s} (via ${near})`)].join(', '))}${r.missing.length ? `<br><strong>Missing:</strong> ${e(r.missing.slice(0, 6).join(', '))}${r.missing.length > 6 ? ` and ${r.missing.length - 6} more` : ''}` : ''}</p>
       ${r.gap ? `<p class="resume-job-note">Asks for ${r.asks}+ years of experience.</p>` : ''}
+      ${r.otherRole ? '<p class="resume-job-note">A different kind of role from your resume.</p>' : ''}
       <p class="resume-job-actions">${link ? `<label class="resume-queue-pick"><input type="checkbox" data-queue="${e(id)}"${queue.has(id) ? ' checked' : ''}> Add to apply list</label>` : ''}<a href="${e(jobPath(j))}">See the job</a><a href="/resume-match?job=${encodeURIComponent(id)}">Full fit check</a>${link ? `<a href="${e(link)}" target="_blank" rel="noopener noreferrer">Apply on ${e(j.company)}’s site</a>` : ''}</p></div></li>`;
   };
   function showRanked(skills, years) {
@@ -132,7 +133,7 @@ if(root) {
     findButton.disabled = false; list.setAttribute('aria-busy', 'false');
     const jobs = pages.filter(p => p.status === 'fulfilled').flatMap(p => p.value?.jobs || []);
     if(!jobs.length) { list.innerHTML = `<p class="match-empty">${pages.every(p => p.status === 'rejected') ? 'Couldn’t reach the live jobs. Try again in a moment.' : 'No live jobs ask for these skills with these filters right now. Try “Anywhere” or “Any stage”.'}</p>`; return; }
-    ranked = rankJobs(jobs, skills, years).filter(r => r.score >= 10); shown = SHOW_STEP;
+    ranked = rankJobs(jobs, skills, years, resumeFamily(resume.value)).filter(r => r.score >= 10); shown = SHOW_STEP;
     if(!ranked.length) { list.innerHTML = '<p class="match-empty">No job matched 10% or more. Try “Anywhere” or “Any stage”, or add the tools you know to your resume.</p>'; return; }
     if(!jobsCounted) { jobsCounted = true; track('tool_use', {tool: 'resume_jobs'}); }
     showRanked(skills, years);
