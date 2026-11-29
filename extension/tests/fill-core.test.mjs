@@ -52,3 +52,8 @@ test('The click-to-fill helper never submits; auto apply starts only from wilsy.
   assert.doesNotMatch(run, /recaptcha[^\n]*\.click|captcha[^\n]*(solve|token|2captcha|anticaptcha|capsolver)/i);
   assert.match(run, /askPerson\(parts\.join\(' '\), captcha \? 'captcha'/);
 });
+
+test('a field labelled just "Name" takes the full name, whatever its internal name (Ashby)', () => {
+  assert.equal(pickField({type: 'text', label: 'Name*', name: '_systemfield_name', id: '_systemfield_name'}), 'fullName');
+  assert.equal(pickField({type: 'text', label: 'Company name', name: 'x'}), null);
+});

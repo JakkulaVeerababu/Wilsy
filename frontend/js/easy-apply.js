@@ -10,7 +10,7 @@ const button = document.querySelector('[data-easy-apply]');
 if(button) {
   const id = button.dataset.easyApply;
   let job = {}; try { job = JSON.parse(button.dataset.easyJob); } catch {}
-  fetch(`/api/apply?job=${encodeURIComponent(id)}`).then(r => r.ok ? r.json() : null).then(data => { if(data?.easy) button.hidden = false; }).catch(() => {});
+  fetch(`/api/apply?job=${encodeURIComponent(id)}`).then(r => r.ok ? r.json() : null).then(data => { if(!data?.easy) return; button.hidden = false; const note = dialog.querySelector('[data-ea-why]'); if(note && data.via === 'listing') note.textContent = `Your application goes by email to the address in this job listing, which asks candidates to email their resume. WILSY keeps no copy.`; }).catch(() => {});
 
   let saved = ''; try { saved = localStorage.getItem(RESUME_KEY) || ''; } catch {}
   const c = resumeContacts(saved);
@@ -18,7 +18,7 @@ if(button) {
   dialog.setAttribute('aria-labelledby', 'easy-apply-title');
   dialog.innerHTML = `<form class="easy-apply-form" novalidate>
     <p class="eyebrow">EASY APPLY</p><h2 id="easy-apply-title">${e(job.title || 'Apply')}</h2><p class="resume-job-meta">${e(job.company || '')}</p>
-    <p class="salary-note">Your application goes by email to ${e(job.company || 'the employer')}, who agreed to receive applications from WILSY. WILSY keeps no copy.</p>
+    <p class="salary-note" data-ea-why>Your application goes by email to ${e(job.company || 'the employer')}, who agreed to receive applications from WILSY. WILSY keeps no copy.</p>
     <div class="calc-field"><label for="ea-name">Full name</label><input id="ea-name" name="name" autocomplete="name" required maxlength="120" value="${e(c.name)}"></div>
     <div class="calc-field"><label for="ea-email">Email</label><input id="ea-email" name="email" type="email" autocomplete="email" required maxlength="200" value="${e(c.email)}"></div>
     <div class="calc-field"><label for="ea-phone">Phone</label><input id="ea-phone" name="phone" type="tel" autocomplete="tel" required maxlength="20" value="${e(c.phone)}"></div>

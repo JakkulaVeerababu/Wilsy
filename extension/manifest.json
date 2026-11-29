@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "WILSY Apply Helper",
   "version": "2.0.0",
-  "description": "Auto apply to the jobs you pick on wilsy.in: fills each form, attaches your resume and submits. Stops for you when a site asks you to prove you're human.",
+  "description": "Auto apply to jobs you pick on wilsy.in: fills each form, attaches your resume, submits. Waits for you at any CAPTCHA.",
   "homepage_url": "https://www.wilsy.in/resume-match",
   "permissions": ["activeTab", "scripting", "storage", "tabs"],
   "host_permissions": ["https://*/*"],

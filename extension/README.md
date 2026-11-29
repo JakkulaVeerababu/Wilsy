@@ -44,7 +44,7 @@ Ideas from applyai and JobNavigator (both MIT). No code copied.
 ## Publishing
 
 Listing it on the Chrome Web Store needs a developer account (one-time US$5) made by the WILSY owner.
-Zip this folder (without `tests/` and this README) and upload it there.
+Run `node extension/store/pack.mjs` to build the upload zip; the listing text and permission answers are in `store/LISTING.md`.
 
 ## Tests
 

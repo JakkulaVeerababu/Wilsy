@@ -69,12 +69,21 @@
   }
   if (!hasForm()) return askPerson('WILSY couldn’t find the application form on this page. Find it and apply yourself.', 'no form found');
 
-  // 2. The person's details, into empty fields WILSY recognises.
-  for (const el of fields()) {
-    if (el.type === 'file' || el.tagName === 'SELECT' || el.readOnly || el.value) continue;
-    const key = pickField({type: el.type, label: labelOf(el), name: el.name, id: el.id, placeholder: el.placeholder, autocomplete: el.getAttribute('autocomplete')});
-    const value = key && valueFor(key, c.profile);
-    if (value) { setValue(el, value); mark(el, '#2563eb'); }
+  // 2. The person's details, into empty fields WILSY recognises. Pages built with React often wipe values typed
+  // in while they are still starting up (seen on Greenhouse), so check again after a moment and refill what was
+  // cleared, a few times.
+  const mine = new Map(); // field → the value WILSY put in
+  for (let pass = 0; pass < 4; pass++) {
+    for (const el of fields()) {
+      if (el.type === 'file' || el.tagName === 'SELECT' || el.readOnly) continue;
+      if (mine.has(el)) { if (!el.value) setValue(el, mine.get(el)); continue; }
+      if (el.value) continue;
+      const key = pickField({type: el.type, label: labelOf(el), name: el.name, id: el.id, placeholder: el.placeholder, autocomplete: el.getAttribute('autocomplete')});
+      const value = key && valueFor(key, c.profile);
+      if (value) { setValue(el, value); mark(el, '#2563eb'); mine.set(el, value); }
+    }
+    await wait(1200);
+    if ([...mine.keys()].every(el => !el.isConnected || el.value)) break;
   }
 
   // 3. The resume, into the file field that fits it best.

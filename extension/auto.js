@@ -8,6 +8,8 @@ const MAX_JOBS = 25, GAP_MS = 4000, MAX_RESUME = 3 * 1024 * 1024 * 4 / 3 + 16;
 const WILSY = /^https:\/\/(www\.)?wilsy\.in\/|^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?\//;
 const get = async () => (await chrome.storage.local.get('autoRun')).autoRun || null;
 const put = run => chrome.storage.local.set({autoRun: run});
+// A run that is over keeps only its results: the resume and details are deleted from storage.
+const end = async run => { run.running = false; delete run.resume; delete run.profile; await put(run); await chrome.storage.local.remove('autoCurrent'); };
 const clean = (v, max = 200) => String(v ?? '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, max);
 
 async function tell(run, extra = {}) {
@@ -18,7 +20,7 @@ async function tell(run, extra = {}) {
 
 async function next(run) {
   if (!run.running) return;
-  if (run.index >= run.jobs.length) { run.running = false; await put(run); await chrome.storage.local.remove('autoCurrent'); return tell(run, {finished: true}); }
+  if (run.index >= run.jobs.length) { await end(run); return tell(run, {finished: true}); }
   const job = run.jobs[run.index];
   const url = WilsyApply.applyPageUrl(job.url);
   if (!url) { run.results[job.id] = {status: 'skipped', detail: 'no https link'}; run.index++; await put(run); await tell(run); return next(run); }
@@ -87,7 +89,7 @@ chrome.runtime.onMessage.addListener((message, sender, reply) => {
       }
       case 'auto-stop': {
         if (!run) return reply({ok: true});
-        run.running = false; await put(run); await chrome.storage.local.remove('autoCurrent');
+        await end(run);
         if (run.tabId != null) chrome.tabs.remove(run.tabId).catch(() => {});
         await tell(run, {finished: true, stopped: true});
         return reply({ok: true});

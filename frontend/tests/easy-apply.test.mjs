@@ -10,12 +10,12 @@ function form(fields = {}) {
   if (fields.resume !== null) f.set('resume', fields.resume || pdf());
   return f;
 }
-function setup({inbox = {email: 'hr@acme.example', title: 'Data Intern', company: 'Acme'}, recent = 0, again = false, sendOk = true} = {}) {
+function setup({inbox = {email: 'hr@acme.example', title: 'Data Intern', company: 'Acme'}, recent = 0, today = 0, again = false, sendOk = true} = {}) {
   const calls = [], sent = [];
   const query = async (url, text, values) => {
     calls.push(text);
     if (text.includes('apply_inbox(')) return inbox ? [inbox] : [];
-    if (text.includes('as recent')) return [{recent, again}];
+    if (text.includes('as recent')) return [{recent, today, again}];
     return [];
   };
   const fetcher = async (url, opts) => { sent.push(JSON.parse(opts.body)); return {ok: sendOk}; };
@@ -40,6 +40,7 @@ test('no inbox, a second application, a flood, a bad file or no consent are refu
   assert.equal((await setup({inbox: null}).post(form())).status, 404);
   assert.equal((await setup({again: true}).post(form())).status, 409);
   assert.equal((await setup({recent: 15}).post(form())).status, 429);
+  assert.equal((await setup({today: 90}).post(form())).status, 429, 'site-wide daily cap');
   const fake = new File(['not a pdf'], 'cv.pdf', {type: 'application/pdf'});
   assert.equal((await setup().post(form({resume: fake}))).status, 400);
   assert.equal((await setup().post(form({consent: null}))).status, 400);
@@ -75,4 +76,12 @@ test('the email links to the job page’s full address, not a bare number', () =
   const m = applicationEmail({jobId: '9161932', name: 'A B', email: 'a@b.co', phone: '9876543210', linkedin: '', note: ''},
     {title: 'Software Engineer (UI) - Winter Intern', company: 'Rubrik'}, {filename: 'r.pdf'});
   assert.match(m.text, /https:\/\/www\.wilsy\.in\/jobs\/9161932-software-engineer-ui-winter-intern-rubrik/);
+});
+
+test('an address from the job listing: the email says why it reached the employer', () => {
+  const a = {jobId: '1', name: 'A B', email: 'a@b.co', phone: '9876543210', linkedin: '', note: ''};
+  const listing = applicationEmail(a, {title: 'Analyst', company: 'X', via: 'listing'}, {filename: 'r.pdf'});
+  assert.match(listing.text, /listing asks candidates to email their resume/);
+  assert.match(listing.html, /listing asks candidates/);
+  assert.doesNotMatch(applicationEmail(a, {title: 'Analyst', company: 'X', via: 'inbox'}, {filename: 'r.pdf'}).text, /listing asks/);
 });

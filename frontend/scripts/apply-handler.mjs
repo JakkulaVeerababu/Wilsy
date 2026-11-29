@@ -7,7 +7,8 @@ import {jobPath} from '../js/jobs-core.js';
 // to refuse a second application to the same job and floods from one address.
 // Needs JOBS_DATABASE_URL and RESEND_API_KEY; APPLY_SECRET (any long random string) salts the hashes.
 
-export const APPLY_LIMITS = {fileBytes: 3 * 1024 * 1024, perIpPerDay: 15, note: 1500, keepDays: 90};
+// allPerDay stays under the email service's free 100 emails a day.
+export const APPLY_LIMITS = {fileBytes: 3 * 1024 * 1024, perIpPerDay: 15, allPerDay: 90, note: 1500, keepDays: 90};
 export const APPLY_FROM = 'WILSY Applications <applications@wilsy.in>';
 const RESEND_URL = 'https://api.resend.com/emails';
 
@@ -61,10 +62,13 @@ export function applicationEmail(a, job, resume, origin = 'https://www.wilsy.in'
   const jobUrl = origin + jobPath({id: a.jobId, title: job.title, company: job.company});
   const rows = [['Name', a.name], ['Email', a.email], ['Phone', a.phone], ['Profile', a.linkedin]].filter(([, v]) => v);
   const subject = `Application: ${clean(job.title, 120)} (${clean(a.name, 80)}) via WILSY`;
-  const text = [`New application for ${job.title} at ${job.company}, sent with WILSY Easy Apply.`, '',
+  // A listing address: the employer never signed up with WILSY, so say why this email reached them.
+  const why = job.via === 'listing' ? 'Your job listing asks candidates to email their resume to this address, so the applicant sent it through WILSY.' : '';
+  const text = [`New application for ${job.title} at ${job.company}, sent with WILSY Easy Apply.`, ...(why ? [why] : []), '',
     ...rows.map(([k, v]) => `${k}: ${v}`), '', a.note ? `Message:\n${a.note}\n` : '', `Resume: attached (${resume.filename}).`,
     `Job: ${jobUrl}`, '', 'Reply to this email to write to the applicant. WILSY keeps no copy of this application.'].join('\n');
   const html = `<p>New application for <strong>${esc(job.title)}</strong> at ${esc(job.company)}, sent with WILSY Easy Apply.</p>
+${why ? `<p>${esc(why)}</p>` : ''}
 <table cellpadding="4">${rows.map(([k, v]) => `<tr><td><strong>${esc(k)}</strong></td><td>${esc(v)}</td></tr>`).join('')}</table>
 ${a.note ? `<p><strong>Message</strong></p><p style="white-space:pre-wrap">${esc(a.note)}</p>` : ''}
 <p>Resume: attached (${esc(resume.filename)}). <a href="${esc(jobUrl)}">The job on WILSY</a>.</p>
@@ -75,13 +79,13 @@ ${a.note ? `<p><strong>Message</strong></p><p style="white-space:pre-wrap">${esc
 export function createApplyHandlers({env = process.env, query = defaultQuery, fetcher = globalThis.fetch, now = () => new Date()} = {}) {
   const url = env.JOBS_DATABASE_URL, key = env.RESEND_API_KEY, secret = env.APPLY_SECRET || env.RESEND_API_KEY || '';
   const on = !!(url && key);
-  const inbox = async id => (await query(url, 'select email, title, company from wilsy_private.apply_inbox($1::bigint)', [id]))[0] || null;
+  const inbox = async id => (await query(url, 'select email, title, company, via from wilsy_private.apply_inbox($1::bigint)', [id]))[0] || null;
 
   async function status(request) {
     const id = new URL(request.url).searchParams.get('job');
     if (!jobIdOk(id)) return json(400, {error: 'job'});
     if (!on) return json(200, {easy: false}, 'public, max-age=60');
-    try { return json(200, {easy: !!(await inbox(id))}, 'public, max-age=60, s-maxage=300'); }
+    try { const job = await inbox(id); return json(200, job ? {easy: true, via: job.via || 'inbox'} : {easy: false}, 'public, max-age=60, s-maxage=300'); }
     catch { return json(200, {easy: false}, 'no-store'); }
   }
 
@@ -100,11 +104,13 @@ export function createApplyHandlers({env = process.env, query = defaultQuery, fe
     try {
       const job = await inbox(a.jobId);
       if (!job) return json(404, {error: 'This job no longer takes applications on WILSY. Use the employer’s own link.'});
-      const [{recent, again}] = await query(url, `select
+      const [{recent, again, today = 0}] = await query(url, `select
           (select count(*) from wilsy_private.apply_log where ip_hash = $1 and created_at > now() - interval '1 day')::int as recent,
+          (select count(*) from wilsy_private.apply_log where created_at > now() - interval '1 day')::int as today,
           exists(select 1 from wilsy_private.apply_log where job_id = $2::bigint and applicant_hash = $3) as again`, [from, a.jobId, who]);
       if (again) return json(409, {error: 'You have already applied to this job with this email address.'});
       if (recent >= APPLY_LIMITS.perIpPerDay) return json(429, {error: 'Too many applications from this connection today. Try again tomorrow.'});
+      if (today >= APPLY_LIMITS.allPerDay) return json(429, {error: 'WILSY has sent all the applications it can today. Try again tomorrow, or use the employer’s own link.'});
       const mail = applicationEmail(a, job, resume);
       const response = await fetcher(RESEND_URL, {method: 'POST', signal: AbortSignal.timeout(15000),
         headers: {Authorization: `Bearer ${key}`, 'Content-Type': 'application/json', 'Idempotency-Key': `apply-${a.jobId}-${who.slice(0, 32)}`},

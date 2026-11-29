@@ -19,3 +19,4 @@ DSA RM/
 /out.log
 .claude/
 frontend/dist/
+extension/store/*.zip

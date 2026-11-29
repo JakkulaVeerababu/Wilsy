@@ -27,6 +27,8 @@
     if (/portfolio|personal (web)?site|website|blog/.test(text)) return 'website';
     if (/current (company|employer)|present (company|employer)/.test(text)) return 'currentCompany';
     if (NOT_ME.test(text)) return null;
+    // The visible label alone, when it is just "Name" (Ashby's field is named _systemfield_name).
+    if (/^(your |full |legal )?name\s*\*?$/.test(String(field.label || '').toLowerCase().trim())) return 'fullName';
     if (/first name|given name|\bfname\b|first$/.test(text)) return 'firstName';
     if (/last name|surname|family name|\blname\b|last$/.test(text)) return 'lastName';
     if (/full name|^name$|^your name$|candidate name|applicant name|^name \*?$/.test(text)) return 'fullName';
