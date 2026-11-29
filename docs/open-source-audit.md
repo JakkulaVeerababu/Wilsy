@@ -97,10 +97,10 @@ The jobs data moved from Supabase (500 MB cap, full) to Heroku Postgres (10 GB).
 | 2 | Run more collector shards at once | — | Done in this change: five shards in parallel, two database connections each (Heroku allows 20). |
 | 3 | Workday reader (550 jobseek boards) | JobNavigator, ats-api-reference (MIT) | **Blocked.** Workday's Cloudflare answers WILSY's collector with a block page (HTTP 429) on the job API and even on the published sitemap, while allowing other clients. Getting past it would mean disguising the collector, which rule 3 forbids. Revisit only with a permitted route (a partner feed or an official API). |
 | 4 | Oracle HCM, Phenom, Rippling readers | JobNavigator (MIT) | **Done.** Readers in `collectors/more-boards.mjs`, tested on jobseek's boards before use: Oracle 151 of 155 answered, Rippling 9 of 10, Phenom 42 of 53 (boards that refused automated clients were left out). Phenom pages are searched for a few tech words, so those reads are always partial and the daily recheck closes removed roles (Phenom answers 410). |
-| 5 | Telegram job alerts | JobNavigator (MIT) | Needs a bot made with Telegram's @BotFather by the WILSY owner; the token goes in GitHub secrets. Then alerts.mjs gains a Telegram sender beside email. |
+| 5 | Telegram job alerts | JobNavigator (MIT) | **Built (28 Nov 2026):** `collectors/telegram.mjs` posts the day's new internships and fresher jobs in India to a channel at 10:00 IST (`.github/workflows/telegram-post.yml`). It posts only when the owner adds the secrets `TELEGRAM_BOT_TOKEN` (from @BotFather) and `TELEGRAM_CHAT_ID`; a manual run is a dry run unless told otherwise. |
 | 6 | Tracker: interview rounds, contacts, follow-up dates, funnel stats | jobsync (MIT), offeros (Apache-2.0) | **Done** (in the browser): a contact per application, a follow-up list for applications with no reply after 7 days, funnel numbers, and where closed roles stopped with a pointer to the fit check or interview answers. Syncing to the account is not built. |
 | 7 | Cross-source deduplication | job_search_tool (MIT) | **Measured, not needed yet:** on 27 Nov 2026 only 1 of about 8,600 live jobs was listed by two sources. The jobseek import skips a company already watched under another board, name or website, so the same company is not collected twice. Revisit if partner feeds grow. |
-| 8 | Chrome extension that fills application forms | applyai (MIT) | Planned in `docs/wilsy-pro-plan.md`; the user always presses Submit. Needs a Chrome Web Store developer account. |
+| 8 | Chrome extension that fills application forms | applyai (MIT) | **Built:** WILSY Apply Helper fills a form on click and the user always presses Submit. Load it unpacked until the owner opens a Chrome Web Store developer account (US$5). |
 | 9 | AI resume tailoring, cover letters, interview practice | Resume-Matcher (Apache-2.0), ResuLLMe (MIT) | WILSY Pro; needs a paid AI API. |
 
 ## The suggested 15-phase roadmap against WILSY today
@@ -109,7 +109,7 @@ The jobs data moved from Supabase (500 MB cap, full) to Heroku Postgres (10 GB).
 |---|---|---|
 | 1 | Jobs from many sources | Done: Greenhouse, Lever, Ashby, Workable, SmartRecruiters, Recruitee, Oracle HCM, Rippling, Phenom, government notices, Unstop, The Job Company, and jobseek's board list. Workday is blocked (see above). |
 | 2 | One job format, duplicates removed | Done in the collectors. |
-| 3 | Search, filters, saved searches | Done. |
+| 3 | Search, filters, saved searches | Done, plus a City filter and plain-words search (below). |
 | 4 | Resume upload and parsing | Done in the browser (`/resume-match`). |
 | 5 | Personalised matching | Done: `/resume-match` and `/my-wilsy`. |
 | 6 | Explainable match score | **Added now:** the job fit check. |
@@ -118,5 +118,13 @@ The jobs data moved from Supabase (500 MB cap, full) to Heroku Postgres (10 GB).
 | 9–10 | AI resume tailoring, cover letters | WILSY Pro (needs a paid AI API). The copy check is the free first step. |
 | 11 | Application tracker | Done (`/tracker`), with contacts, follow-ups, funnel numbers and where closed roles stopped. |
 | 12 | Interview preparation | `/interview-answers` exists; AI practice is WILSY Pro. |
-| 13–14 | Autofill extension, human-approved applying | Planned in `docs/wilsy-pro-plan.md`; the user always presses Submit. |
+| 13–14 | Autofill extension, human-approved applying | WILSY Apply Helper (Chrome extension); the user always presses Submit. |
 | 15 | Career recommendations | `/my-wilsy` has skills to learn next. |
+
+## Added 28–29 Nov 2026
+
+- **Country and city for every job.** A place parser in the jobs database (`db/heroku/20261128200000_job_places.sql`) reads the location text against about 950 place names and fills the country and city when a source leaves them out. New rows are filled by triggers. On 29 Nov 2026, 95.2% of visible jobs had a country; most of the rest say only "Remote" or a region like "Europe".
+- **City filter** (`db/heroku/20261129010000_search_city.sql`): one spelling per city (Bangalore is Bengaluru, Gurgaon is Gurugram), a City menu on /jobs that lists the chosen country's cities (cities with at least 3 jobs), and `?city=` links.
+- **Plain-words search** (`frontend/js/ask-core.js`): "remote python internships in Bengaluru this week, 20k a month" becomes the filters the search already has, and the rest stays keywords. It runs on fixed rules in the browser; no AI service sees the text. A "Search the exact words instead" button undoes it. Tailoring with a language model stays WILSY Pro (paid AI API).
+- **Job pages:** lists in descriptions show as lists; the action buttons fit on phones.
+- **Readability:** no text smaller than 12 px on the site (badge counters excepted); the salary page no longer overflows on phones.
