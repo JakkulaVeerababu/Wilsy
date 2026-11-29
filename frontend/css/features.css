@@ -100,11 +100,11 @@ a.tracker-title:hover{color:var(--blue);text-decoration:underline;text-underline
 .salary-table tbody th a:hover{color:var(--blue);text-decoration:underline}
 .salary-table tbody th span{display:block;margin-top:2px;font-size:12px;font-weight:500;color:var(--muted)}
 .salary-table td.salary-num,.salary-table th.salary-num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;font-weight:650}
-.salary-remote{display:inline-block;margin-left:6px;padding:2px 7px;border-radius:999px;background:var(--blue-soft);color:var(--blue);font-size:11px;font-weight:700}
+.salary-remote{display:inline-block;margin-left:6px;padding:2px 7px;border-radius:999px;background:var(--blue-soft);color:var(--blue);font-size:12px;font-weight:700}
 html.dark-theme .salary-remote{color:#9bc2ff}
 .salary-empty{text-align:center!important;color:var(--muted)!important;padding:28px!important}
 .salary-more{margin-top:14px;border-radius:999px}
-@media(max-width:980px){.salary-filters{grid-template-columns:1fr 1fr}.salary-field-wide{grid-column:1/-1}.salary-stats{grid-template-columns:1fr 1fr}.salary-grid{grid-template-columns:1fr}}
+@media(max-width:980px){.salary-filters{grid-template-columns:1fr 1fr}.salary-field-wide{grid-column:1/-1}.salary-stats{grid-template-columns:1fr 1fr}.salary-grid{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:520px){.salary-filters{grid-template-columns:1fr}.salary-bars li{grid-template-columns:100px minmax(0,1fr) 34px}.salary-table thead th:nth-child(2),.salary-table td:nth-child(2){display:none}}
 
 /* In-hand salary calculator */
@@ -149,7 +149,7 @@ html.dark-theme .salary-remote{color:#9bc2ff}
 .palette-close:hover{background:var(--glass-fill)}
 html.dark-theme .palette-close{color:#9bc2ff}
 .palette-list{flex:1;margin:0;padding:6px;list-style:none;overflow-y:auto;overscroll-behavior:contain}
-.palette-group{padding:12px 10px 6px;font-size:11px;font-weight:750;letter-spacing:.06em;text-transform:uppercase;color:var(--muted-strong)}
+.palette-group{padding:12px 10px 6px;font-size:12px;font-weight:750;letter-spacing:.06em;text-transform:uppercase;color:var(--muted-strong)}
 .palette-option a{display:flex;flex-direction:column;gap:2px;padding:10px 12px;border-radius:12px;color:var(--ink);text-decoration:none}
 .palette-option strong{font-size:15px;font-weight:650}
 .palette-option span{font-size:13px;color:var(--muted-strong)}
@@ -176,12 +176,12 @@ html.dark-theme .palette-option[aria-selected="true"] strong{color:#9bc2ff}
 .trend-label a{color:inherit;text-decoration:none}
 .trend-label a:hover,.trend-label a:focus-visible{color:var(--blue);text-decoration:underline}
 .trend-count{text-align:right;font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
-.trend-count small{margin-left:6px;font-size:11px;font-weight:600;color:var(--muted)}
+.trend-count small{margin-left:6px;font-size:12px;font-weight:600;color:var(--muted)}
 .trend-days{display:grid;grid-template-columns:repeat(14,1fr);align-items:end;gap:6px;height:190px;margin:16px 0 0;padding:0 0 26px;list-style:none;border-bottom:1px solid var(--line)}
 .trend-days li{position:relative;display:flex;align-items:flex-end;height:100%}
 .trend-day-bar{display:block;width:100%;max-width:30px;margin:0 auto;border-radius:4px 4px 0 0;background:var(--blue)}
 .trend-days li:hover .trend-day-bar{background:var(--blue-hover)}
-.trend-day-label{position:absolute;bottom:-23px;left:50%;font-size:11px;color:var(--muted);white-space:nowrap;transform:translateX(-50%)}
+.trend-day-label{position:absolute;bottom:-23px;left:50%;font-size:12px;color:var(--muted);white-space:nowrap;transform:translateX(-50%)}
 .trend-foot{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:16px}
 .trend-foot .share-bar{margin:0}
 @media(max-width:980px){.trend-stats{grid-template-columns:repeat(3,1fr)}}
@@ -204,7 +204,7 @@ html.dark-theme .palette-option[aria-selected="true"] strong{color:#9bc2ff}
 .offer-table tbody th{font-weight:650}
 .offer-table td{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
 .offer-table td.is-best{background:rgba(255,255,255,.62)}
-.offer-table td small{display:inline-block;margin-left:8px;padding:2px 7px;border-radius:999px;background:#0a0a0a;color:#fff;font-size:11px;font-weight:700;vertical-align:1px}
+.offer-table td small{display:inline-block;margin-left:8px;padding:2px 7px;border-radius:999px;background:#0a0a0a;color:#fff;font-size:12px;font-weight:700;vertical-align:1px}
 .offer-table tr:last-child>*{border-bottom:0}
 .offer-tools{display:flex;flex-wrap:wrap;gap:10px}
 .offer-status{min-height:1em;margin:0;font-size:14px;color:var(--muted-strong)}
@@ -281,7 +281,7 @@ html.dark-theme .match-chips.is-close li{border-color:#3d5c99;background:#15233f
 /* Homepage: the top three guides as a compact row of links under the tools. */
 .home-guide-line{margin-top:28px}
 .home-guide-line-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 10px}
-.home-guide-line-label{font:600 11px var(--mono,ui-monospace,monospace);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.home-guide-line-label{font:600 12px var(--mono,ui-monospace,monospace);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
 .home-guide-line-all{display:inline-flex;align-items:center;gap:6px;color:var(--blue);font-size:14px;font-weight:600;text-decoration:none}
 .home-guide-line-all:hover{text-decoration:underline}
 .home-guide-line-all .icon{width:16px;height:16px}
@@ -314,7 +314,7 @@ html.dark-theme .match-chips.is-close li{border-color:#3d5c99;background:#15233f
 .scam-flags,.scam-signs ul{display:grid;gap:10px;margin:16px 0 0;padding:0;list-style:none}
 .scam-flags li,.scam-signs li{padding:14px 16px;border:1px solid var(--line);border-left:4px solid #e3a548;border-radius:12px;background:var(--surface)}
 .scam-flags li.is-high,.scam-signs li.is-high{border-left-color:#d93a24}
-.scam-level{display:inline-block;margin-bottom:4px;font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#8f5300}
+.scam-level{display:inline-block;margin-bottom:4px;font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#8f5300}
 li.is-high>.scam-level{color:#b42318}
 .scam-flags h3,.scam-signs h3{margin:0;font-size:16px;line-height:1.35;color:var(--ink)}
 .scam-flags p,.scam-signs p{margin:6px 0 0;font-size:14px;line-height:1.55;color:var(--muted-strong)}
@@ -343,7 +343,7 @@ html.dark-theme .scam-help{background:#161d2c}
 .hike-steps button{min-height:32px;padding:0 12px;border:1px solid var(--line-strong);border-radius:999px;background:var(--surface);color:var(--ink-soft);font:inherit;font-size:13px;font-weight:650;cursor:pointer}
 .hike-steps button:hover{border-color:var(--blue);color:var(--blue)}
 .hike-steps button[aria-pressed="true"]{border-color:var(--blue);background:var(--blue);color:#fff}
-.hike-table thead th{padding:6px 4px;font-size:11px;font-weight:800;letter-spacing:.04em;text-align:right;text-transform:uppercase;color:rgba(10,10,10,.62)}
+.hike-table thead th{padding:6px 4px;font-size:12px;font-weight:800;letter-spacing:.04em;text-align:right;text-transform:uppercase;color:rgba(10,10,10,.62)}
 .hike-table thead th:first-child{text-align:left}
 .hike-note{margin:14px 0 0;font-size:14px;line-height:1.5;color:#0a0a0a}
 .calc>.offer-tools{grid-column:1/-1}
@@ -371,7 +371,7 @@ html.dark-theme .scam-help{background:#161d2c}
 .tracker-add-tip{margin:14px 18px 16px;line-height:1.7}
 .bookmarklet{display:inline-flex;align-items:center;gap:6px;margin-left:4px;padding:5px 12px;border:1px dashed var(--blue);border-radius:999px;background:var(--blue-soft,rgba(8,102,255,.08));color:var(--blue);font-weight:700;text-decoration:none;white-space:nowrap;cursor:grab}
 .bookmarklet .icon{width:15px;height:15px}
-.tracker-badge{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:999px;background:var(--surface-subtle);color:var(--muted-strong);font-size:11px;font-weight:700;letter-spacing:0;text-transform:none;vertical-align:1px}
+.tracker-badge{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:999px;background:var(--surface-subtle);color:var(--muted-strong);font-size:12px;font-weight:700;letter-spacing:0;text-transform:none;vertical-align:1px}
 .tracker-next{margin-top:10px;font-size:13px}
 .tracker-next-when{display:flex;flex-wrap:wrap;gap:2px 8px;margin:0;padding:8px 10px;border-radius:10px;background:var(--blue-soft,rgba(8,102,255,.08));color:var(--ink)}
 .tracker-next-when time{color:var(--ink-soft);font-variant-numeric:tabular-nums}
@@ -522,7 +522,7 @@ html.dark-theme .rb-side .rb-pages.is-over{color:#ffc56b}
 .rb-checks h3{margin:0 0 10px;font-size:16px;color:var(--ink)}
 .rb-check-list{display:grid;gap:8px;margin:0;padding:0;list-style:none}
 .rb-check-list li{display:flex;align-items:baseline;gap:10px;font-size:14px;line-height:1.5;color:var(--ink-soft)}
-.rb-check-list li>span{flex:none;min-width:46px;padding:1px 8px;border-radius:999px;font-size:11px;font-weight:800;letter-spacing:.03em;text-align:center;text-transform:uppercase}
+.rb-check-list li>span{flex:none;min-width:46px;padding:1px 8px;border-radius:999px;font-size:12px;font-weight:800;letter-spacing:.03em;text-align:center;text-transform:uppercase}
 .rb-check-list .is-fix>span{background:#fde2dd;color:#8a1c0c}
 .rb-check-list .is-tip>span{background:#fff1cc;color:#6b4200}
 .rb-check-list .is-ok>span{background:#d9f5e3;color:#0b5d32}
@@ -575,7 +575,7 @@ html.dark-theme .dl-filters button[aria-pressed="true"] :is(span){color:#fff}
 .dl-item{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:16px;align-items:start;padding:16px 18px;border:1px solid var(--line);border-radius:18px;background:var(--surface)}
 .dl-item.is-urgent{border-color:#f0b4a4}
 .dl-date{display:flex;flex-direction:column;align-items:center;margin:0;padding:8px 0;border-radius:14px;background:var(--surface-subtle);line-height:1.15;text-align:center}
-.dl-date span{font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+.dl-date span{font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
 .dl-date strong{font-size:24px;font-weight:800;color:var(--ink);font-variant-numeric:tabular-nums}
 .dl-kind{display:flex;align-items:center;gap:6px;margin:0;font-size:12px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
 .dl-kind::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--blue)}
@@ -662,7 +662,7 @@ html.dark-theme .typing-passage .is-current.is-bad{background:#6a2318;color:#fff
 .typing-share>p{margin:0;font-size:14px;font-weight:650;color:var(--ink-soft)}
 .typing-notes{max-width:760px;margin-top:32px}
 @media(max-width:640px){.typing-bar{padding:12px 14px}.typing-bar .calc-check{margin-left:0}.typing-times{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px;scrollbar-width:thin}.typing-times button{flex:none}
-  .typing-stats{gap:6px}.typing-stats p{padding:10px}.typing-stats span{font-size:11px}.typing-stats strong{font-size:20px}.typing-passage{padding:12px 14px;font-size:17px}.typing-best{margin-left:0}}
+  .typing-stats{gap:6px}.typing-stats p{padding:10px}.typing-stats span{font-size:12px}.typing-stats strong{font-size:20px}.typing-passage{padding:12px 14px;font-size:17px}.typing-best{margin-left:0}}
 
 /* Interview answers */
 .ia{display:flex;flex-direction:column;gap:16px;margin-top:28px}
@@ -1017,3 +1017,6 @@ html.dark-theme .copy-lift{background:#5c4300;color:#fff2c7}
 .kit-questions ol{margin:0;padding-left:20px;display:grid;gap:6px;color:var(--ink-soft)}
 .jobs-search-tips{margin:8px 2px 0;font-size:13px;color:var(--ink-soft)}
 .jobs-search-tips code{font:inherit;font-weight:650;color:var(--ink);background:none;padding:0}
+.jobs-ask-note{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:8px 2px 0;padding:8px 12px;border-radius:10px;background:var(--surface-soft,rgba(0,0,0,.04));font-size:13px;color:var(--ink)}
+.jobs-ask-note:empty{margin:0;padding:0}
+.jobs-ask-note button{min-height:32px;padding:0 10px;border:1px solid currentColor;border-radius:999px;background:none;color:inherit;font:inherit;font-weight:600;cursor:pointer}

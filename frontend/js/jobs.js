@@ -9,15 +9,19 @@ import {renderJobCard,jobTags} from './job-card.js';
 import {track,filterSummary,jobMode} from './analytics.js';
 import {whatsappUrl} from './features.js';
 import {rememberJob} from './palette-core.js';
+import {parseAsk} from './ask-core.js';
 
 const $=s=>document.querySelector(s), dialog=$('#job-detail');
 let state=readState(location.search),saved=[],companies=[],fx,rows=[],total=0,controller,requestId=0,lastFetch=0,detailRequest=0;
 let searches=[],comparison=[],density='comfortable',seen={},fresh={};
+let cities=[],facetCountries=[],facetCompanies=[],citiesVersion=0,lastAsk=null;
 const initial=JSON.parse($('#jobs-initial-data').textContent);
 fx=initial.fx;companies=initial.companies;
 if(!stateQuery({...state,id:''})){rows=initial.jobs;total=initial.total;}
 try{saved=readSaved(localStorage);}catch{}
 try{searches=readSearches(localStorage);seen=readSeen(localStorage);density=localStorage.getItem('wilsy-job-density')==='compact'?'compact':'comfortable';}catch{}
+// Filter names as chips and the plain-words note show them.
+const chipName=k=>({q:'Search',minimum:'Minimum pay',time:'Posted',stage:'Career stage',mode:'Workplace',salary:'Salary disclosed',visa:'Visa sponsorship',period:'Pay period',sort:'Sort'})[k]||label(k);
 const feedback=text=>{$('#job-feedback').textContent=text;};
 const normalized=s=>String(s||'').toLowerCase().replace(/[^a-z0-9]/g,'');
 const companyProfile=j=>companies.find(c=>c.id===j.company_slug)||companies.find(c=>normalized(c.name)===normalized(j.company));
@@ -32,26 +36,36 @@ function card(j){
   return renderJobCard(j,{companies,fx,saved,comparison,interactive:true,compare:true});
 }
 function address(push=false){const q=stateQuery(state),url=location.pathname+(q?'?'+q:'');if(location.pathname+location.search!==url)history[push?'pushState':'replaceState'](null,'',url);}
+// The City menu lists the chosen country's cities, or every city grouped by country.
+function cityOptions(){
+  const el=$('#filter-city');if(!el)return;
+  const key=state.country+'|'+citiesVersion;if(el.dataset.for===key)return;el.dataset.for=key;
+  el.innerHTML='<option value="">All cities</option>';
+  const list=state.country?cities.filter(c=>c.country===state.country):cities;
+  if(state.country){for(const c of list)el.add(new Option(c.name,c.name));return;}
+  let group;for(const c of list){if(group?.label!==c.country){group=document.createElement('optgroup');group.label=c.country;el.append(group);}const o=new Option(c.name,c.name);o.dataset.country=c.country;group.append(o);}
+}
 function controls({preserveDraft=false}={}){
   if(!preserveDraft)$('#job-search').value=state.q;$('#job-sort').value=state.sort;
+  cityOptions();
   for(const k of filterKeys){const el=$('#filter-'+k);if(el){if(el.type==='checkbox')el.checked=state[k]==='yes';else{if(state[k]&&el.tagName==='SELECT'&&![...el.options].some(o=>o.value===state[k]))el.add(new Option(label(state[k]),state[k]));el.value=state[k];}}}
   $('#filter-minimum').disabled=!state.period;
   document.querySelectorAll('[data-quick]').forEach(b=>b.setAttribute('aria-pressed',state[b.dataset.quick]===b.dataset.value));
   $('#saved-toggle').setAttribute('aria-pressed',state.saved);$('#saved-count').textContent=saved.length;
   $('#saved-toggle').hidden=!saved.length&&!state.saved;
   const active=filterKeys.filter(k=>state[k]&&k!=='sort');
-  $('#job-active-filters').innerHTML=active.map(k=>`<button type="button" data-remove="${k}" aria-label="Remove ${e(k)} filter">${e(({q:'Search',minimum:'Minimum pay',time:'Posted',stage:'Career stage',mode:'Workplace',salary:'Salary disclosed',visa:'Visa sponsorship'})[k]||label(k))}: ${e(filterValue(k,state[k]))} ×</button>`).join('')+(state.saved?'<button type="button" data-remove="saved">Saved jobs ×</button>':'')+(active.length||state.saved?'<button type="button" data-clear>Clear all</button>':'');
+  $('#job-active-filters').innerHTML=active.map(k=>`<button type="button" data-remove="${k}" aria-label="Remove ${e(k)} filter">${e(chipName(k))}: ${e(filterValue(k,state[k]))} ×</button>`).join('')+(state.saved?'<button type="button" data-remove="saved">Saved jobs ×</button>':'')+(active.length||state.saved?'<button type="button" data-clear>Clear all</button>':'');
   searchControls();
 }
 const workspaceMessage=message=>{$('#workspace-status').textContent=message;};
 function searchControls(){
   const query=searchQuery(state),exists=searches.includes(query);
-  $('#save-search').disabled=!query||exists;$('#save-search').textContent=exists?'Search saved':'Save this search';
+  $('#save-search').disabled=!query||exists;$('#save-search').textContent=exists?'Search saved':'Save search';
   $('#searches-count').textContent=String(searches.length);
   $('#searches-count').hidden=!searches.length;
   const arrived=searches.reduce((sum,q)=>sum+(fresh[q]?.count||0),0),more=searches.some(q=>fresh[q]?.more);
   $('#searches-new').hidden=!arrived;$('#searches-new').textContent=arrived?newLabel({count:arrived,more}):'';
-  $('#saved-search-list').innerHTML=searches.length?searches.map((q,i)=>`<div class="saved-search-item"><button type="button" data-reopen-search="${i}"><strong>${e(searchName(q))}</strong><span>${newLabel(fresh[q])?`<b class="search-new-count">${newLabel(fresh[q])}</b> since you last looked`:'View current matches'}</span></button><button type="button" data-delete-search="${i}" aria-label="Remove saved search: ${e(searchName(q))}">Remove</button></div>`).join(''):'<p class="saved-search-empty">Your next search, one click away. Choose a keyword or filter, then select “Save this search”.</p>';
+  $('#saved-search-list').innerHTML=searches.length?searches.map((q,i)=>`<div class="saved-search-item"><button type="button" data-reopen-search="${i}"><strong>${e(searchName(q))}</strong><span>${newLabel(fresh[q])?`<b class="search-new-count">${newLabel(fresh[q])}</b> since you last looked`:'View current matches'}</span></button><button type="button" data-delete-search="${i}" aria-label="Remove saved search: ${e(searchName(q))}">Remove</button></div>`).join(''):'<p class="saved-search-empty">Your next search, one click away. Choose a keyword or filter, then select “Save search”.</p>';
 }
 // Saved searches remember when they were last opened; the newest results found after that count as new.
 function persistSeen(){try{seen=syncSeen(seen,searches);localStorage.setItem(SEEN_KEY,JSON.stringify(seen));}catch{}}
@@ -114,6 +128,8 @@ async function refreshFacets(){
   try{const f=await jobFacets();$('#stat-total').textContent=f.total.toLocaleString('en-IN');$('#stat-companies').textContent=f.companies_count.toLocaleString('en-IN');$('#stat-remote').textContent=f.remote_count.toLocaleString('en-IN');
     const asOf=$('#stat-as-of');if(asOf)asOf.textContent='Live collection · refreshed hourly';
     for(const [key,values] of [['company',f.companies],['country',f.countries.filter(v=>v!=='Multiple')],['skill',f.skills],['seniority',f.seniority]]){const el=$('#filter-'+key);el.innerHTML=`<option value="">All ${key==='company'?'companies':key==='country'?'countries':key==='skill'?'skills':'levels'}</option>`;for(const value of values)el.add(new Option(key==='seniority'?label(value):value,value));}
+    cities=Array.isArray(f.cities)?f.cities.filter(c=>c&&typeof c.name==='string'&&typeof c.country==='string'):[];citiesVersion++;
+    facetCountries=f.countries.filter(v=>v!=='Multiple');facetCompanies=f.companies;
     controls({preserveDraft:true});
   }catch{feedback('Collection totals could not be refreshed. Job search can still be retried below.');}
 }
@@ -133,8 +149,9 @@ async function load({facets=false,background=false}={}){
   }catch(error){if(current!==requestId)return;$('#job-results').classList.remove('is-loading');if(keepResults){$('#job-results').setAttribute('aria-busy','false');$('#job-connection').innerHTML='Couldn’t refresh. Showing the previous results. <button type="button" data-retry>Retry live search</button>';return;}rows=[];$('#job-results').setAttribute('aria-busy','false');$('#job-count').textContent='Unable to load jobs';$('#job-connection').textContent='The live connection is temporarily unavailable.';$('#job-results').innerHTML='<div class="jobs-empty"><h3>Let’s reconnect.</h3><p>Your filters and saved jobs are safe. Retry the live search or explore the company directory while the connection returns.</p><button type="button" data-retry>Try again</button><p><a href="/companies">Browse company career links</a></p></div>';}
   if(facets)await refreshFacets();
 }
-function change(update){Object.assign(state,update,{page:1,id:''});feedback('');workspaceMessage('');address(true);load();}
-function reset(){state=readState();address(true);feedback('');workspaceMessage('');load();}
+const clearAsk=()=>{lastAsk=null;askNote(null);};
+function change(update){Object.assign(state,update,{page:1,id:''});feedback('');clearAsk();workspaceMessage('');address(true);load();}
+function reset(){state=readState();clearAsk();address(true);feedback('');workspaceMessage('');load();}
 function save(id){
   const next=saved.includes(id)?saved.filter(v=>v!==id):[...saved,id];
   if(next.length>500){feedback('You can save up to 500 roles on this device. Remove a saved role to add another.');return;}
@@ -173,9 +190,33 @@ async function openJob(id,{push=true}={}){
     $('#job-detail-body').innerHTML=`<div class="job-detail-inner"><h2 id="job-detail-title">Couldn’t load this role.</h2><p>Please retry the current source connection.</p><button type="button" data-job="${e(id)}">Retry details</button></div>`;
   }
 }
-$('#job-search-form').addEventListener('submit',event=>{event.preventDefault();change({q:$('#job-search').value.trim()});track('search',{page:'jobs',filters:filterSummary(state)});});
+// Plain words: what the rules recognise becomes filters (shown as chips); the rest stays the keyword search.
+function askNote(read){
+  const el=$('#job-ask-note');if(!el)return;
+  if(!read){el.innerHTML='';return;}
+  const parts=Object.entries(read.filters).map(([k,v])=>`${chipName(k)}: ${k==='sort'?'Newest first':filterValue(k,v)}`);
+  if(read.q)parts.push(`Keywords: ${read.q}`);
+  el.innerHTML=`<span>Read as ${e(parts.join(' · '))}.</span> <button type="button" data-ask-exact>Search the exact words instead</button>`;
+}
+$('#job-search-form').addEventListener('submit',event=>{
+  event.preventDefault();const text=$('#job-search').value.trim();
+  const read=parseAsk(text,{countries:facetCountries,cities,companies:facetCompanies,usdRate:fx?.rate});
+  const keys=Object.keys(read.filters),f={...read.filters};
+  if(f.country&&!f.city&&state.city&&!cities.some(c=>c.name===state.city&&c.country===f.country))f.city='';
+  if(f.city&&!f.country&&state.country&&!cities.some(c=>c.name===f.city&&c.country===state.country))f.country='';
+  if(keys.length){const before=Object.fromEntries([...Object.keys(f),'q'].map(k=>[k,state[k]]));change({...f,q:read.q});lastAsk={text,before};askNote(read);}
+  else{lastAsk=null;change({q:text});}
+  track('search',{page:'jobs',filters:filterSummary(state)});
+});
 $('#job-filter-form').addEventListener('submit',e=>e.preventDefault());
-$('#job-filter-form').addEventListener('change',event=>{const el=event.target;if(!filterKeys.includes(el.name))return;const value=el.type==='checkbox'?(el.checked?'yes':''):el.value;change({[el.name]:value,...(el.name==='period'?{minimum:''}:{})});});
+// Choosing a city also chooses its country; a new country clears a city that is not in it.
+function linked(name,value,option){
+  if(name==='period')return {minimum:''};
+  if(name==='city'&&value&&!state.country&&option?.dataset.country)return {country:option.dataset.country};
+  if(name==='country'&&value&&state.city&&!cities.some(c=>c.name===state.city&&c.country===value))return {city:''};
+  return {};
+}
+$('#job-filter-form').addEventListener('change',event=>{const el=event.target;if(!filterKeys.includes(el.name))return;const value=el.type==='checkbox'?(el.checked?'yes':''):el.value;change({[el.name]:value,...linked(el.name,value,el.selectedOptions?.[0])});});
 $('#job-sort').addEventListener('change',event=>change({sort:event.target.value}));
 $('#job-refresh').addEventListener('click',()=>{feedback('');load({facets:true});});
 // Download: this search's first EXPORT_MAX jobs as a CSV spreadsheet, read 20 at a time like the results.
@@ -210,19 +251,20 @@ dialog.addEventListener('close',()=>{++detailRequest;const closedId=state.id;sta
 document.addEventListener('click',event=>{
   const compare=event.target.closest('[data-compare]');if(compare){compareRole(compare.dataset.compare);return;}
   const view=event.target.closest('[data-density]');if(view){displayDensity(view.dataset.density);try{localStorage.setItem('wilsy-job-density',density);}catch{}return;}
-  const reopen=event.target.closest('[data-reopen-search]');if(reopen){const query=searches[Number(reopen.dataset.reopenSearch)];if(!query)return;markSeen(query);state=readState('?'+query);$('#saved-searches').open=false;workspaceMessage('Saved search restored. Showing current matches.');address(true);load();$('#job-results-heading').focus({preventScroll:true});return;}
+  const reopen=event.target.closest('[data-reopen-search]');if(reopen){const query=searches[Number(reopen.dataset.reopenSearch)];if(!query)return;markSeen(query);state=readState('?'+query);clearAsk();$('#saved-searches').open=false;workspaceMessage('Saved search restored. Showing current matches.');address(true);load();$('#job-results-heading').focus({preventScroll:true});return;}
   const removeSearch=event.target.closest('[data-delete-search]');if(removeSearch){if(persistSearches(searches.filter((_,i)=>i!==Number(removeSearch.dataset.deleteSearch)))){workspaceMessage('Saved search removed.');$('#saved-searches summary').focus();}return;}
   const saveEl=event.target.closest('[data-save]');if(saveEl){save(saveEl.dataset.save);return;}
   const job=event.target.closest('[data-job]');if(job){if(event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;event.preventDefault();openJob(job.dataset.job);return;}
   const quick=event.target.closest('[data-quick]');if(quick){const key=quick.dataset.quick,value=quick.dataset.value;change({[key]:state[key]===value?(key==='sort'?'found':''):value});return;}
   const remove=event.target.closest('[data-remove]');if(remove){change({[remove.dataset.remove]:remove.dataset.remove==='saved'?false:''});return;}
+  if(event.target.closest('[data-ask-exact]')&&lastAsk){const {text,before}=lastAsk;lastAsk=null;change({...before,q:text});$('#job-search').focus();return;}
   if(event.target.closest('[data-clear]')){reset();return;}
   if(event.target.closest('[data-retry]')){load({facets:true});return;}
   const page=event.target.closest('[data-page]');if(page&&!page.disabled){state.page=Number(page.dataset.page);state.id='';address(true);load();$('#job-results-heading').focus();$('#job-results-heading').scrollIntoView({block:'start'});return;}
   const copy=event.target.closest('#copy-job');if(copy)copyPageLink(copy,location.href,navigator.clipboard);
 });
 document.addEventListener('keydown',event=>{if(event.key==='/'&&!document.querySelector('dialog[open]')&&!isEditing(document.activeElement)){event.preventDefault();$('#job-search').focus();}if(event.key==='Escape')$('#saved-searches').open=false;});
-window.addEventListener('popstate',()=>{state=readState(location.search);if(!state.id&&dialog.open)dialog.close();load();if(state.id)openJob(state.id,{push:false});});
+window.addEventListener('popstate',()=>{state=readState(location.search);clearAsk();if(!state.id&&dialog.open)dialog.close();load();if(state.id)openJob(state.id,{push:false});});
 window.addEventListener('storage',event=>{if(event.key==='wilsy-saved-jobs'){try{saved=readSaved(localStorage);}catch{}controls();if(state.saved)load();else if(rows.length)render();}});
 window.addEventListener('storage',event=>{if(event.key===SEARCH_KEY){try{searches=readSearches(localStorage);searchControls();}catch{}}});
 document.addEventListener('click',event=>{if(!event.target.closest('.saved-searches'))$('#saved-searches').open=false;});

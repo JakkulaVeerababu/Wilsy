@@ -8,7 +8,7 @@
 body:has(.account-dialog[open]){overflow:hidden}
 .account-panel{padding:28px}
 .account-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:16px}
-.account-head .eyebrow{margin:0 0 6px;font-size:11px;letter-spacing:1.4px;color:var(--blue);font-weight:750}
+.account-head .eyebrow{margin:0 0 6px;font-size:12px;letter-spacing:1.4px;color:var(--blue);font-weight:750}
 .account-head h2{margin:0;font-size:24px;line-height:1.2;letter-spacing:-.5px}
 .account-close{flex:none;height:36px;padding:0 14px;border:1px solid var(--line);border-radius:999px;background:transparent;color:var(--ink-soft);font:650 13px var(--font);cursor:pointer}
 .account-close:hover{border-color:var(--line-strong);color:var(--ink)}

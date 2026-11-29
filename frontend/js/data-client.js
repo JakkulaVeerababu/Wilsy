@@ -16,7 +16,7 @@ export async function databaseRequest(path,{body,signal,method=body?'POST':'GET'
 }
 // Public job search filters that the cached /api/search endpoint accepts. Saved-job lists are left out:
 // they differ per person, so a shared cache would not help and they go straight to the database.
-export const SEARCH_KEYS=['q','id','company','country','mode','type','seniority','stage','role','skill','visa','relocation','salary',
+export const SEARCH_KEYS=['q','id','company','country','city','mode','type','seniority','stage','role','skill','visa','relocation','salary',
   'currency','period','minimum','experience','time','sort','display_currency','inr_rate'];
 export const SEARCH_MAX_OFFSET=10000;
 /** Query string for /api/search, keys sorted so equal searches share one cache entry; null when not cacheable. */

@@ -29,7 +29,11 @@ export function pageWorthy(job, now=Date.now()) {
   return publishable(job, now) && descriptionParagraphs(job.description).replace(/<[^>]+>/g,'').length >= MIN_PAGE_DESCRIPTION;
 }
 
-/** Source HTML or text -> escaped paragraphs; capped so pages stay light. */
+/**
+ * Source HTML or text -> escaped paragraphs and lists; capped so pages stay light.
+ * Plain-text sources often run a whole list into one line ("Skills • Python • SQL"), so a bullet inside a
+ * line starts a new list item too, and lines starting with "- " or "* " are list items.
+ */
 export function descriptionParagraphs(value, limit=6000) {
   let text = String(value ?? '');
   for(let pass=0; pass<4; pass++) text = decodeEntities(text);
@@ -37,12 +41,27 @@ export function descriptionParagraphs(value, limit=6000) {
     .replace(/<\s*li[^>]*>/gi,'\n• ')
     .replace(/<\s*(?:br|\/p|\/div|\/li|\/ul|\/ol|\/h[1-6]|h[1-6][^>]*)\s*\/?>/gi,'\n')
     .replace(/<[^>]*>/g,' ').replace(/[\u0000-\u0009\u000b-\u001f\u007f]+/g,' ');
-  const out = []; let size = 0;
+  const pieces = [];
   for(const line of text.split('\n').map(l=>l.replace(/\s+/g,' ').trim()).filter(Boolean)) {
-    if(size + line.length > limit) { out.push(line.slice(0, Math.max(0,limit-size)).replace(/\s+\S*$/,'')+' …'); break; }
-    out.push(line); size += line.length;
+    const [lead, ...items] = line.split(/(?:^|\s)[•●▪]\s*/);
+    const dash = /^[-*–]\s+/.test(lead);
+    if(lead.trim()) pieces.push({text:lead.replace(/^[-*–]\s+/,'').trim(), item:dash});
+    for(const item of items) if(item.trim()) pieces.push({text:item.trim(), item:true});
   }
-  return out.map(line=>`<p>${e(line)}</p>`).join('');
+  const out = []; let size = 0, list = false;
+  for(const piece of pieces) {
+    const cut = size + piece.text.length > limit;
+    const kept = cut ? piece.text.slice(0, Math.max(0,limit-size)).replace(/\s+\S*$/,'') : piece.text;
+    if(cut && !kept.trim()) break; // nothing of this piece fits: no element holding only "…"
+    const words = cut ? kept+' …' : kept;
+    if(piece.item && !list) { out.push('<ul>'); list = true; }
+    if(!piece.item && list) { out.push('</ul>'); list = false; }
+    out.push(piece.item ? `<li>${e(words)}</li>` : `<p>${e(words)}</p>`);
+    size += piece.text.length;
+    if(cut) break;
+  }
+  if(list) out.push('</ul>');
+  return out.join('');
 }
 
 const employment = {full_time:'FULL_TIME',part_time:'PART_TIME',contract:'CONTRACTOR',internship:'INTERN',temporary:'TEMPORARY'};

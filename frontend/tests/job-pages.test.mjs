@@ -16,10 +16,16 @@ test('Job pages get stable, readable URLs and only for live, applicable roles',(
   assert.ok(!publishable({...job,apply_url:'http://insecure.example.com'}));
   assert.ok(!publishable({...job,id:'abc'}));
 });
-test('Descriptions become escaped paragraphs without scripts',()=>{
+test('Descriptions become escaped paragraphs and lists without scripts',()=>{
   const html=descriptionParagraphs(job.description);
-  assert.equal(html,'<p>Build APIs &amp; services.</p><p>• Go</p><p>• Postgres</p>');
+  assert.equal(html,'<p>Build APIs &amp; services.</p><ul><li>Go</li><li>Postgres</li></ul>');
   assert.match(descriptionParagraphs('a'.repeat(50)+' '+'b'.repeat(50),60),/ …<\/p>$/);
+});
+test('A list run into one line of plain text becomes a list again',()=>{
+  assert.equal(descriptionParagraphs('Primary skills • Python • SQL & dbt\nNice to have:\n- Airflow\n* Spark\nWe hire across India.'),
+    '<p>Primary skills</p><ul><li>Python</li><li>SQL &amp; dbt</li></ul><p>Nice to have:</p><ul><li>Airflow</li><li>Spark</li></ul><p>We hire across India.</p>');
+  assert.equal(descriptionParagraphs('A•B stays one word, and 3 - 5 years stays a sentence.'),'<p>A•B stays one word, and 3 - 5 years stays a sentence.</p>');
+  assert.match(descriptionParagraphs('Skills • '+'x'.repeat(30)+' '+'y'.repeat(30),25),/^<p>Skills<\/p><ul><li>x+ …<\/li><\/ul>$/);
 });
 test('JobPosting data has the fields Google requires, and is skipped when they are unknown',()=>{
   const ld=jobPosting(job);

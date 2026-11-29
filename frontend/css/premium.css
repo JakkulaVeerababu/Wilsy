@@ -186,12 +186,12 @@ html.dark-theme .theme-toggle .theme-icon{filter:none}
 .premium-footer .footer-intro>p{margin:24px 0 10px!important}
 .premium-footer .footer-intro>span{display:block;font-size:14px;line-height:1.7}
 .premium-footer .footer-main nav{display:flex!important;flex-direction:column;gap:2px!important}
-.premium-footer .footer-main nav h2{font:600 11px/1.4 var(--mono)!important;letter-spacing:.16em!important;margin:0 0 14px!important;white-space:nowrap}
+.premium-footer .footer-main nav h2{font:600 12px/1.4 var(--mono)!important;letter-spacing:.16em!important;margin:0 0 14px!important;white-space:nowrap}
 .premium-footer .footer-main nav a{min-height:0!important;padding:7px 0!important;line-height:1.45!important;font-size:14px!important}
 .premium-footer .footer-newsletter{margin-top:28px;max-width:320px}
 .premium-footer .footer-newsletter a{display:inline-flex;white-space:nowrap;gap:10px;min-height:44px;padding:0 18px;border-radius:12px}
 .premium-footer .footer-newsletter a svg{width:16px;height:16px}
-.premium-footer .footer-bottom{display:flex!important;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 32px!important;max-width:var(--container);margin:0 auto!important;padding:24px 0!important;font:500 11.5px/1.6 var(--mono)!important;letter-spacing:.02em}
+.premium-footer .footer-bottom{display:flex!important;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 32px!important;max-width:var(--container);margin:0 auto!important;padding:24px 0!important;font:500 12px/1.6 var(--mono)!important;letter-spacing:.02em}
 /* A 360px flex-basis would become a 360px height wherever the footer bottom stacks into a column
    (editorial.css at 820px, here at 540px), so the 360px is a minimum width instead. */
 .premium-footer .footer-bottom p{flex:1 1 0;min-width:min(360px,100%);max-width:560px;margin:0;font:13px/1.6 var(--font)!important;text-align:center}
@@ -205,7 +205,7 @@ html.dark-theme .theme-toggle .theme-icon{filter:none}
 .gov-jobs-card[data-state=closed]::before{background:linear-gradient(90deg,var(--line-strong),transparent)}
 .gov-jobs-card[data-state=closing]::before{background:linear-gradient(90deg,#f59e0b,#fde68a)}
 .gov-jobs-card-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}
-.gov-jobs-rank{font:600 11px var(--mono)!important;letter-spacing:.08em;padding:6px 10px!important;border-radius:999px!important;border:1px solid var(--line)!important;background:var(--surface-subtle)!important;color:var(--muted)!important}
+.gov-jobs-rank{font:600 12px var(--mono)!important;letter-spacing:.08em;padding:6px 10px!important;border-radius:999px!important;border:1px solid var(--line)!important;background:var(--surface-subtle)!important;color:var(--muted)!important}
 .gov-jobs-status{display:inline-flex;align-items:center;gap:7px;padding:6px 12px!important;border-radius:999px!important;border:0!important;font:650 12px var(--font)!important;background:color-mix(in srgb,var(--success) 12%,transparent)!important;color:var(--success)!important}
 .gov-jobs-status::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
 .gov-jobs-card[data-state=closed] .gov-jobs-status{background:var(--surface-subtle)!important;color:var(--muted)!important}
@@ -218,7 +218,7 @@ html.dark-theme .theme-toggle .theme-icon{filter:none}
 .gov-jobs-facts{display:grid!important;grid-template-columns:1fr 1fr;gap:1px!important;margin:0 0 18px!important;border-radius:18px;overflow:hidden;background:var(--line)!important;border:1px solid var(--line)}
 .gov-jobs-facts>div{margin:0!important;padding:16px 18px!important;background:var(--surface)!important;border:0!important;border-radius:0!important}
 .gov-jobs-facts>div:first-child{background:linear-gradient(135deg,var(--blue-soft),var(--surface))!important}
-.gov-jobs-facts dt{margin:0 0 6px!important;font:600 10.5px var(--mono)!important;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)!important}
+.gov-jobs-facts dt{margin:0 0 6px!important;font:600 12px var(--mono)!important;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)!important}
 .gov-jobs-facts dd{margin:0!important;font-size:14px!important;line-height:1.5!important;color:var(--ink)!important}
 .gov-jobs-facts>div:first-child dd{font-size:15px!important;font-weight:700!important;color:var(--blue)!important}
 .gov-jobs-deadline{margin:0 0 6px!important;font-size:13px!important;font-weight:650;color:var(--ink-soft)!important}
@@ -238,15 +238,15 @@ html.dark-theme .theme-toggle .theme-icon{filter:none}
 .company-card .card-body{padding:24px!important;display:flex;flex-direction:column;flex:1}
 .company-card .company-card-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}
 .company-card .company-logo{width:48px!important;height:48px!important;border-radius:14px!important;border:1px solid var(--line)!important;background:#fff!important;box-shadow:0 4px 12px rgba(20,40,100,.06)}
-.company-card .tier-badge{padding:5px 11px!important;border-radius:999px!important;font:650 11.5px var(--font)!important}
+.company-card .tier-badge{padding:5px 11px!important;border-radius:999px!important;font:650 12px var(--font)!important}
 .company-card .company-title{margin:0 0 2px!important;font-size:19px!important;font-weight:650!important;letter-spacing:-.035em!important}
 .company-card .company-title a{color:var(--ink)!important;text-decoration:none}
 .company-card .card-sector{margin:0 0 12px!important;font-size:13px!important;color:var(--muted)!important}
 .company-card .company-description{margin:0 0 14px!important;font-size:14px!important;line-height:1.6!important;color:var(--ink-soft)!important;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .company-card .card-tags{display:flex;gap:6px;margin-bottom:18px}
-.company-card .card-tags span{padding:4px 10px!important;border-radius:999px!important;border:1px solid var(--line)!important;background:transparent!important;font-size:11.5px!important;font-weight:600;color:var(--ink-soft)!important}
+.company-card .card-tags span{padding:4px 10px!important;border-radius:999px!important;border:1px solid var(--line)!important;background:transparent!important;font-size:12px!important;font-weight:600;color:var(--ink-soft)!important}
 .company-card .card-pay{margin-top:auto;padding:16px 18px!important;border-radius:16px!important;border:1px solid color-mix(in srgb,var(--blue) 14%,var(--line))!important;background:linear-gradient(135deg,var(--blue-soft),var(--surface) 70%)!important}
-.company-card .card-pay-label{margin:0 0 4px!important;font:600 10.5px var(--mono)!important;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)!important}
+.company-card .card-pay-label{margin:0 0 4px!important;font:600 12px var(--mono)!important;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)!important}
 .company-card .card-pay-amount{margin:0!important;font-size:21px!important;font-weight:700!important;letter-spacing:-.04em!important;color:var(--blue)!important;font-variant-numeric:tabular-nums}
 .company-card .card-pay-amount span{font-size:12px!important;font-weight:500;color:var(--muted)!important;margin-left:3px}
 .company-card .card-role{margin:6px 0 0!important;font-size:13px!important;color:var(--ink-soft)!important}
@@ -257,7 +257,7 @@ html.dark-theme .theme-toggle .theme-icon{filter:none}
 .company-card .careers-link::after{content:"\2197";font-size:12px}
 .company-card .careers-link:hover{background:var(--blue)!important;color:#fff!important;transform:translateY(-1px)}
 .page-shell .filters{padding:22px!important}
-.page-shell .filters legend,.page-shell .select-filter label{font:600 10.5px var(--mono)!important;letter-spacing:.14em!important;color:var(--muted)!important}
+.page-shell .filters legend,.page-shell .select-filter label{font:600 12px var(--mono)!important;letter-spacing:.14em!important;color:var(--muted)!important}
 
 /* ===== DSA workspace ===== */
 .dsa-page .dsa-topic-nav{scrollbar-width:none;mask:linear-gradient(90deg,#000 92%,transparent);-webkit-mask:linear-gradient(90deg,#000 92%,transparent)}
@@ -275,8 +275,8 @@ html.dark-theme .theme-toggle .theme-icon{filter:none}
 .dsa-page .pattern-card:hover,.dsa-page .pattern-card:focus-within{transform:translateY(-3px);border-color:color-mix(in srgb,var(--blue) 35%,var(--line))!important;box-shadow:0 22px 48px rgba(20,40,100,.1)!important}
 .dsa-page .pattern-card-title{font-size:16.5px!important;font-weight:650!important;letter-spacing:-.025em!important}
 .dsa-page .pattern-desc{font-size:14px!important;line-height:1.65!important;color:var(--ink-soft)!important}
-.dsa-page .pattern-problems-count{font:600 11.5px var(--font)!important;color:var(--blue)!important}
-.dsa-page .diff-badge{padding:3px 10px!important;border-radius:999px!important;font:650 11px var(--font)!important;letter-spacing:.01em}
+.dsa-page .pattern-problems-count{font:600 12px var(--font)!important;color:var(--blue)!important}
+.dsa-page .diff-badge{padding:3px 10px!important;border-radius:999px!important;font:650 12px var(--font)!important;letter-spacing:.01em}
 .dsa-page .diff-badge.easy{background:color-mix(in srgb,#10b981 13%,transparent)!important;color:#047857!important;border-color:transparent!important}
 .dsa-page .diff-badge.medium{background:color-mix(in srgb,#f59e0b 15%,transparent)!important;color:#b45309!important;border-color:transparent!important}
 .dsa-page .diff-badge.hard{background:color-mix(in srgb,#ef4444 13%,transparent)!important;color:#b91c1c!important;border-color:transparent!important}
@@ -508,12 +508,12 @@ html.dark-theme body .job-result-card .job-card-pay:not(.is-undisclosed) strong{
 /* Hackathon cards: status and deadline at a glance, prize only shouts when there is one. */
 html body .hack-card-top{gap:8px;flex-wrap:wrap}
 html body .hack-card-top .hack-save{margin-left:auto}
-html body .hack-phase{display:inline-flex;align-items:center;gap:7px;padding:5px 11px;border-radius:999px;font:600 11.5px/1.3 var(--font)!important;letter-spacing:0!important;text-transform:none!important;background:var(--tint)!important;color:var(--ink-soft)!important}
+html body .hack-phase{display:inline-flex;align-items:center;gap:7px;padding:5px 11px;border-radius:999px;font:600 12px/1.3 var(--font)!important;letter-spacing:0!important;text-transform:none!important;background:var(--tint)!important;color:var(--ink-soft)!important}
 html body .hack-phase::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor;opacity:.7}
 html body .hack-phase[data-phase=in-progress]{background:color-mix(in srgb,#12b76a 13%,transparent)!important;color:#05603a!important}
 html body .hack-phase[data-phase=upcoming]{background:color-mix(in srgb,var(--blue) 11%,transparent)!important;color:var(--blue)!important}
 html.dark-theme body .hack-phase[data-phase=in-progress]{color:#75e0a7!important}
-html body .hack-closing{display:inline-flex;align-items:center;padding:5px 11px;border-radius:999px;font:600 11.5px/1.3 var(--font);background:color-mix(in srgb,#f79009 14%,transparent);color:#93370d}
+html body .hack-closing{display:inline-flex;align-items:center;padding:5px 11px;border-radius:999px;font:600 12px/1.3 var(--font);background:color-mix(in srgb,#f79009 14%,transparent);color:#93370d}
 html body .hack-closing.is-soon{background:color-mix(in srgb,#f04438 13%,transparent);color:#b42318}
 html.dark-theme body .hack-closing{color:#fdb022}html.dark-theme body .hack-closing.is-soon{color:#fda29b}
 html body .hack-prize{border-radius:16px!important;border:1px solid color-mix(in srgb,var(--blue) 16%,transparent)!important;background:linear-gradient(135deg,color-mix(in srgb,var(--blue) 8%,var(--surface)),color-mix(in srgb,#12b76a 7%,var(--surface)))!important}
@@ -625,7 +625,10 @@ html body .hack-card-top :is(.hack-phase,.hack-closing){white-space:nowrap}
   html body .job-workbench .saved-searches{grid-column:auto!important}
   html body .job-workbench .saved-searches[open]{grid-column:1/-1!important;order:3}
   html body .job-workbench .job-density{display:none!important}
-  html body .job-workbench>button,html body .job-workbench .saved-searches>summary{min-height:44px!important;padding:0 8px!important;font-size:12px!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  /* Labels wrap to a second line instead of being cut off ("Save this sear…"). */
+  html body .job-workbench>button,html body .job-workbench .saved-searches>summary{min-height:44px!important;padding:4px 8px!important;font-size:12px!important;white-space:normal;line-height:1.2;text-align:center}
+  /* Refresh and Download show as icons on phones, so the sort menu has room for its label. */
+  html body.jobs-page .jobs-toolbar-actions :is(#job-refresh,#job-export){min-width:44px;padding:0 10px}
   html body.jobs-page .jobs-toolbar{position:sticky;top:0;z-index:20;margin:0 calc(-1 * var(--gutter))!important;padding:10px var(--gutter)!important;background:var(--paper)!important;border-bottom:1px solid var(--line)!important;flex-direction:row!important;align-items:center!important;flex-wrap:wrap;gap:8px!important;transition:top .2s}
   html body.jobs-page:has(.site-header.is-scrolled:not(.is-hidden)) .jobs-toolbar{top:72px}
   html body.jobs-page .jobs-toolbar .eyebrow{display:none!important}
@@ -694,13 +697,17 @@ html body .job-detail-actions>a.job-report-link:hover,html body .job-detail-acti
 .job-page-company a{color:inherit}
 .job-page-head h1{margin:0;font-size:clamp(1.8rem,3.4vw,2.6rem);line-height:1.1;letter-spacing:-.035em;color:var(--ink)}
 .job-page-actions{display:flex;flex-wrap:wrap;gap:12px;margin:0 0 32px;padding-bottom:28px;border-bottom:1px solid var(--line)}
-.job-page-actions a{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 22px;border-radius:999px;font-weight:600}
+.job-page-actions :is(a,button){display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 22px;border-radius:999px;font-weight:600;text-align:center;line-height:1.2}
+.job-page-actions [hidden]{display:none}
+.jobs-toolbar-actions :is(#job-refresh,#job-export){display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.jobs-toolbar-actions .toolbar-icon{flex:none}
+@media(max-width:480px){.jobs-toolbar-actions .toolbar-label{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}}
 .job-page-layout{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:48px;align-items:start}
 .job-page-description h2{margin-top:0}
 .job-page-facts{position:sticky;top:96px;padding:24px;border:1px solid var(--line);border-radius:20px;background:var(--surface)}
 .job-page-facts dl{margin:0 0 16px}
 .job-page-facts dl>div{padding:10px 0;border-bottom:1px solid var(--line)}
-.job-page-facts dt{font:600 11px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.job-page-facts dt{font:600 12px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
 .job-page-facts dd{margin:4px 0 0;font-size:15px;color:var(--ink)}
 .job-page-facts>a{font-size:14px;color:var(--muted)}
 .job-page-similar{margin:56px 0 24px}
@@ -709,7 +716,11 @@ html body .job-detail-actions>a.job-report-link:hover,html body .job-detail-acti
   .job-list-row>a{flex-wrap:wrap;padding:16px}
   .job-list-meta{flex-direction:row;align-items:baseline;gap:10px;max-width:none;width:100%;padding-left:60px;text-align:left}
   .job-page-head{gap:14px}.job-page-head .job-logo{flex-basis:52px;width:52px;height:52px}
-  .job-page-actions a{flex:1 1 100%}
+  /* Apply on its own row; the other actions two to a row (a lone last one takes the full row). */
+  .job-page-actions{gap:10px}
+  .job-page-actions>*{flex:1 1 calc(50% - 5px);min-width:0}
+  .job-page-actions>.primary-button{flex-basis:100%}
+  .job-page-actions :is(a,button){padding:0 12px;font-size:14px}
 }
 
 /* ---------- Footer, every page ----------
