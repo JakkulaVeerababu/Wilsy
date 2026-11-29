@@ -36,6 +36,9 @@
     },
     "api/jobs-rpc.mjs": {
       "maxDuration": 10
+    },
+    "api/apply.mjs": {
+      "maxDuration": 20
     }
   },
   "headers": [

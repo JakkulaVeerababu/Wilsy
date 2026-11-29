@@ -4,7 +4,7 @@ import path from 'node:path';
 const root=path.join(process.cwd(),'dist');
 const port=Number(process.env.PORT)||4173;
 // Like vercel.json: /jobs/<id>-<slug> without a built file goes to the job-page function (live public search).
-let jobPage, searchHandler, payHandlers, unsubscribeHandlers, jobsRpcHandler;
+let jobPage, searchHandler, payHandlers, unsubscribeHandlers, jobsRpcHandler, applyHandlers;
 async function renderJobPage(req,res){
   jobPage??=await import('../../api/job-page.mjs');
   const response=await (req.method==='HEAD'?jobPage.HEAD:jobPage.GET)(new Request(`http://127.0.0.1:${port}${req.url}`,{method:req.method}));
@@ -47,6 +47,16 @@ http.createServer(async(req,res)=>{
       jobsRpcHandler??=(await import('./jobs-rpc-handler.mjs')).createJobsRpcHandler();
       const chunks=[];for await(const chunk of req)chunks.push(chunk);
       const response=await jobsRpcHandler(new Request(`http://127.0.0.1:${port}${req.url}`,{method:'POST',body:Buffer.concat(chunks)}));
+      res.writeHead(response.status,Object.fromEntries(response.headers));res.end(Buffer.from(await response.arrayBuffer()));
+    }catch(error){console.error(error);res.writeHead(502);res.end();}
+    return;
+  }
+  // Like api/apply.mjs: Easy Apply (needs JOBS_DATABASE_URL and RESEND_API_KEY in the environment).
+  if(new URL(req.url,'http://localhost').pathname==='/api/apply'){
+    try{
+      applyHandlers??=(await import('./apply-handler.mjs')).createApplyHandlers();
+      const chunks=[];if(req.method==='POST')for await(const chunk of req)chunks.push(chunk);
+      const response=await applyHandlers[req.method==='POST'?'apply':'status'](new Request(`http://127.0.0.1:${port}${req.url}`,{method:req.method==='POST'?'POST':'GET',headers:req.method==='POST'?{'content-type':req.headers['content-type']||''}:{},body:req.method==='POST'?Buffer.concat(chunks):undefined}));
       res.writeHead(response.status,Object.fromEntries(response.headers));res.end(Buffer.from(await response.arrayBuffer()));
     }catch(error){console.error(error);res.writeHead(502);res.end();}
     return;

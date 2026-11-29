@@ -1050,3 +1050,43 @@ html.dark-theme .copy-lift{background:#5c4300;color:#fff2c7}
 .resume-queue-dialog .text-button{border:0;background:none;padding:6px 0;color:var(--blue);font:inherit;font-weight:600;cursor:pointer;min-height:36px}
 .queue-actions{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center}
 @media(max-width:640px){.resume-job-card{grid-template-columns:1fr;gap:10px}.resume-job-score{flex-direction:row;justify-content:flex-start;gap:10px;padding:8px 12px}.resume-jobs-controls .calc-field{max-width:none;flex:1 1 140px}.resume-jobs-controls .primary-button{flex:1 1 100%}}
+
+/* Funding and partners popup: centred over a dimmed page on wide screens, a bottom card on phones */
+.partners-backdrop{position:fixed;inset:0;z-index:59;background:rgba(15,23,42,.45);opacity:0;transition:opacity .25s ease}
+.partners-backdrop.is-open{opacity:1}
+@media (min-width:561px){.partners-card{right:auto;bottom:auto;left:50%;top:50%;width:min(460px,calc(100vw - 48px));padding:24px 24px 20px;translate:-50% -50%}.partners-card h2{font-size:21px}.partners-card p{font-size:14.5px}}
+.partners-card{position:fixed;right:20px;bottom:20px;z-index:60;display:grid;grid-template-columns:auto 1fr;gap:14px;width:min(380px,calc(100vw - 32px));padding:18px 18px 16px;border:1px solid var(--line-strong);border-radius:18px;background:var(--surface,#fff);box-shadow:0 18px 50px rgba(15,23,42,.18);opacity:0;transform:translateY(16px);transition:opacity .25s ease,transform .25s ease}
+.partners-card.is-open{opacity:1;transform:none}
+.partners-card-art{display:grid;justify-items:center;gap:8px;align-content:start}
+.partners-card-chips{display:grid;gap:4px}
+.partners-card-chips span{padding:2px 7px;border-radius:999px;background:color-mix(in srgb,#2b59ff 10%,transparent);color:#2b59ff;font-size:10px;font-weight:700;text-align:center}
+.partners-card-eyebrow{margin:0 0 4px;font-size:11px;font-weight:800;letter-spacing:.08em;color:#2b59ff}
+.partners-card h2{margin:0 28px 6px 0;font-size:18px;line-height:1.25;color:var(--ink)}
+.partners-card p{margin:0 0 8px;font-size:13.5px;line-height:1.5;color:var(--ink-soft)}
+.partners-card .primary-button{display:inline-flex;margin-top:4px;padding:9px 14px;font-size:14px}
+.partners-card-close{position:absolute;top:8px;right:8px;width:34px;height:34px;border:0;border-radius:50%;background:transparent;color:var(--muted-strong);font-size:22px;line-height:1;cursor:pointer}
+.partners-card-close:hover,.partners-card-close:focus-visible{background:color-mix(in srgb,var(--ink) 8%,transparent);color:var(--ink)}
+html.dark-theme .partners-card{background:#111827;border-color:#2a3550;box-shadow:0 18px 50px rgba(0,0,0,.5)}
+html.dark-theme .partners-card-eyebrow,html.dark-theme .partners-card-chips span{color:#9db6ff}
+html.dark-theme .partners-card-chips span{background:#1b2547}
+@media (max-width:560px){.partners-card{left:12px;right:12px;bottom:12px;width:auto;grid-template-columns:1fr;gap:6px;padding:14px 14px 12px}.partners-card-art{display:none}.partners-backdrop{display:none}.partners-card p:nth-of-type(2){display:none}.partners-card h2{font-size:16px}}
+@media (prefers-reduced-motion:reduce){.partners-card{transition:none}}
+
+/* Easy Apply on job pages. */
+.easy-apply-form{display:grid;gap:12px}
+.easy-apply-form .calc-field{margin:0}
+.easy-apply-form textarea{width:100%;padding:10px 12px;border:1px solid var(--line-strong);border-radius:12px;background:var(--surface);color:var(--ink);font:inherit}
+.easy-apply-trap{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+.easy-apply-consent{align-items:flex-start;line-height:1.45}
+.easy-apply-consent input{margin-top:2px;flex:none}
+.easy-apply-open[hidden]{display:none}
+
+/* Note boxes keep their rounded corners; the accent is a straight bar inside the box, so it no longer
+   bends around the corners. Applies to every note box on the site. */
+.quiet-callout,.workspace-status:not(:empty){position:relative}
+.quiet-callout{border:1px solid #d9e6ff!important;padding-left:26px!important}
+.quiet-callout::before,.workspace-status:not(:empty)::before{content:"";position:absolute;left:10px;top:14px;bottom:14px;width:3px;border-radius:999px;background:#0866ff}
+.workspace-status:not(:empty){border-left:0;border:1px solid #d9e6ff;border-radius:12px;padding-left:24px}
+.dsa-page .tree-node.level-0{border-left-width:1px;padding-left:14px}.dsa-page .tree-node.level-0::before{content:"";position:absolute;left:5px;top:8px;bottom:8px;width:3px;border-radius:999px;background:var(--node-color)}
+html.dark-theme .quiet-callout,html.dark-theme .workspace-status:not(:empty){border-color:var(--line)!important}
+html.dark-theme .quiet-callout::before,html.dark-theme .workspace-status:not(:empty)::before{background:#6d9bff}
