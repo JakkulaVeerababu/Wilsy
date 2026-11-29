@@ -93,3 +93,30 @@ test('skillEvidence quotes the resume line behind each skill', async () => {
   assert.equal(proof.has('Excel'), false);
   assert.ok([...skillEvidence('x '.repeat(200) + 'Python').values()][0].length <= 160);
 });
+
+test('The partners page lists what WILSY offers, invites funding talks without offering shares, and is linked', async () => {
+  const page = await fs.readFile('dist/partners.html', 'utf8');
+  assert.match(page, /Help us help students/);
+  assert.match(page, /funding and partners/);
+  for(const link of ['/hackathons', '/contests', '/free-courses', '/scholarships', '/government-jobs', '/resume-match', '/employers', '/campus']) assert.match(page, new RegExp(`href="${link}"`), link);
+  assert.match(page, /not an offer of shares/);
+  assert.match(page, /mailto:[^"]*Funding/);
+  assert.match(await fs.readFile('dist/about.html', 'utf8'), /href="\/partners"/);
+  assert.match(await fs.readFile('dist/index.html', 'utf8'), /href="\/partners">Partners &amp; funding/);
+  assert.match(await fs.readFile('dist/sitemap.xml', 'utf8'), /\/partners</);
+  await fs.access('dist/js/partners-card.js');
+});
+
+test('The partners card stays off payment pages and hides for 30 days after it is closed', async () => {
+  const {shouldShowCard, partnersCardHtml, HIDE_DAYS} = await import('../js/partners-card.js');
+  const now = Date.UTC(2026, 10, 29);
+  assert.equal(shouldShowCard('/jobs', null, now), true);
+  assert.equal(shouldShowCard('/partners', null, now), false);
+  assert.equal(shouldShowCard('/feature-job', null, now), false);
+  assert.equal(shouldShowCard('/pricing', null, now), false);
+  assert.equal(shouldShowCard('/', String(now - 2 * 864e5), now), false);
+  assert.equal(shouldShowCard('/', String(now - (HIDE_DAYS + 1) * 864e5), now), true);
+  const html = partnersCardHtml();
+  assert.match(html, /aria-label="Close"/);
+  assert.match(html, /href="\/partners"/);
+});

@@ -213,3 +213,6 @@ if(globalThis.document) {
   addEventListener('scroll', () => { if(!queued) { queued = true; requestAnimationFrame(sync); } }, {passive: true});
   addEventListener('resize', sync); sync();
 }
+
+// The "funding and partners" card (closable, once a month at most).
+import('./partners-card.js').catch(() => {});
