@@ -70,3 +70,9 @@ test('the email text escapes the job title too', () => {
   const m = applicationEmail({jobId: '1', name: 'A B', email: 'a@b.co', phone: '9876543210', linkedin: '', note: ''}, {title: '<script>', company: 'X'}, {filename: 'r.pdf'});
   assert.ok(!m.html.includes('<script>'));
 });
+
+test('the email links to the job page’s full address, not a bare number', () => {
+  const m = applicationEmail({jobId: '9161932', name: 'A B', email: 'a@b.co', phone: '9876543210', linkedin: '', note: ''},
+    {title: 'Software Engineer (UI) - Winter Intern', company: 'Rubrik'}, {filename: 'r.pdf'});
+  assert.match(m.text, /https:\/\/www\.wilsy\.in\/jobs\/9161932-software-engineer-ui-winter-intern-rubrik/);
+});

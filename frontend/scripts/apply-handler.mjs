@@ -1,4 +1,5 @@
 import crypto from 'node:crypto';
+import {jobPath} from '../js/jobs-core.js';
 
 // Easy Apply: GET /api/apply?job=ID says whether a job takes applications on WILSY; POST /api/apply sends one.
 // The application goes by email (Resend) to the inbox the employer or partner agreed to, with the applicant's
@@ -56,7 +57,8 @@ export async function readResume(file) {
 
 /** The email the employer receives. Everything the applicant typed is escaped. */
 export function applicationEmail(a, job, resume, origin = 'https://www.wilsy.in') {
-  const jobUrl = `${origin}/jobs/${a.jobId}`;
+  // The job's full address (/jobs/<id>-<title>-<company>): a bare /jobs/<id> is not a page.
+  const jobUrl = origin + jobPath({id: a.jobId, title: job.title, company: job.company});
   const rows = [['Name', a.name], ['Email', a.email], ['Phone', a.phone], ['Profile', a.linkedin]].filter(([, v]) => v);
   const subject = `Application: ${clean(job.title, 120)} (${clean(a.name, 80)}) via WILSY`;
   const text = [`New application for ${job.title} at ${job.company}, sent with WILSY Easy Apply.`, '',
