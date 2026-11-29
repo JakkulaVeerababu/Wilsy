@@ -49,11 +49,14 @@ Some job sites' terms don't allow automated applications; check before you use i
 
 **Icon:** `extension/icon-128.png` (128 x 128).
 
-**Screenshots (1280 x 800, at least one):** take them in Chrome with the extension loaded:
-1. wilsy.in/resume-match with match bands and the Auto apply bar
-2. the Auto apply dialog with progress rows
-3. a job form filled by the helper, with the "Needs you" banner at the bottom
-4. the extension popup showing progress and Stop auto apply
+**Screenshots (1280 x 800):** upload the four in `store/screenshots/`, in order:
+1. `1-match.png`: live jobs ranked against a resume, with the Auto apply bar
+2. `2-auto-apply.png`: the Auto apply dialog (sample person)
+3. `3-needs-you.png`: a form filled by the helper, stopped on a question only the person can answer
+4. `4-progress.png`: progress on WILSY, one job waiting for the person
+
+Shots 2 to 4 used a demo application form served on the test computer, so no real employer received anything;
+the employer names in shots 3 and 4 are made up for that reason.
 
 ## Privacy practices tab
 
