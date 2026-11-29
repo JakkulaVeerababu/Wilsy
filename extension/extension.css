@@ -10,3 +10,7 @@ button#clear{background:#e2e8f0;color:#0f172a}
 a{color:#2563eb}
 #status{min-height:1.5em;font-weight:600}
 @media (prefers-color-scheme:dark){body{background:#0f172a;color:#e2e8f0}p{color:#cbd5e1}input{background:#1e293b;color:#e2e8f0;border-color:#334155}a{color:#93c5fd}button#clear{background:#334155;color:#e2e8f0}}
+h2{font-size:15px;margin:0 0 6px}
+#auto{margin:0 0 12px;padding:10px 12px;border-radius:12px;background:#eef4ff}
+#stop{background:#dc2626}
+@media (prefers-color-scheme:dark){#auto{background:#1e293b}}

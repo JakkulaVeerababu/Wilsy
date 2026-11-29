@@ -1,5 +1,16 @@
-// The popup: runs the filler in the current tab, only when the person clicks (activeTab permission).
+// The popup: auto apply progress (with Stop), and the filler for the current tab when the person clicks.
 const status = document.getElementById('status');
+const auto = document.getElementById('auto'), autoStatus = document.getElementById('auto-status');
+chrome.runtime.sendMessage({type: 'auto-status'}).then(run => {
+  if (!run?.total) return;
+  const applied = Object.values(run.results || {}).filter(r => r.status === 'applied').length;
+  auto.hidden = false;
+  autoStatus.textContent = run.running
+    ? `Job ${Math.min(run.index + 1, run.total)} of ${run.total}. Applied so far: ${applied}.${run.waiting ? ' Waiting for you on the job’s tab.' : ''}`
+    : `Finished: applied to ${applied} of ${run.total}.`;
+  document.getElementById('stop').hidden = !run.running;
+}).catch(() => {});
+document.getElementById('stop').addEventListener('click', async () => { await chrome.runtime.sendMessage({type: 'auto-stop'}); autoStatus.textContent = 'Stopped.'; });
 document.getElementById('fill').addEventListener('click', async () => {
   const {profile} = await chrome.storage.local.get('profile');
   if (!profile || !profile.email) { status.textContent = 'Add your details first: Edit my details.'; return; }

@@ -114,6 +114,7 @@ if(root) {
       ${bands.map(b => `<section class="resume-band"><h3 class="resume-band-head"><span>${e(b.label)}</span> ${b.min}–${b.max}% · ${b.items.length}</h3><ol class="resume-job-list">${b.items.map(card).join('')}</ol></section>`).join('')}
       ${ranked.length > shown ? `<button class="secondary-button resume-more" type="button" data-resume-more>Show ${Math.min(SHOW_STEP, ranked.length - shown)} more matches</button>` : ''}`;
     list._skills = skills; list._years = years;
+    syncBar();
   }
   async function findJobs() {
     const text = resume.value.trim(), skills = findSkills(text);
@@ -147,8 +148,9 @@ if(root) {
   const bar = root.querySelector('[data-queue-bar]'), dialog = root.querySelector('[data-queue-dialog]');
   let step = 0;
   const syncBar = () => {
-    bar.hidden = !queue.size;
-    bar.querySelector('[data-queue-count]').textContent = `${queue.size} job${queue.size === 1 ? '' : 's'} in your apply list`;
+    bar.hidden = !ranked.length && !queue.size;
+    bar.querySelector('[data-queue-count]').textContent = queue.size ? `${queue.size} job${queue.size === 1 ? '' : 's'} selected` : 'Tick jobs to apply, or add your top 10';
+    bar.querySelectorAll('[data-auto-start], [data-queue-start]').forEach(b => { b.disabled = !queue.size; });
   };
   list.addEventListener('change', event => {
     const box = event.target.closest('[data-queue]'); if(!box) return;
@@ -191,6 +193,118 @@ if(root) {
       step++; return showStep();
     }
     if(t.closest('[data-queue-skip]')) { step++; return showStep(); }
+  });
+
+  // Auto apply: the picked jobs, in the person's name. Easy Apply jobs are sent by WILSY (/api/apply); the rest
+  // go to the WILSY Apply Helper extension, which fills and submits each employer's form in this browser and
+  // stops for the person when a site asks them to prove they're human. Progress comes back from the extension.
+  const autoDialog = root.querySelector('[data-auto-dialog]'), autoBody = autoDialog?.querySelector('[data-auto-body]');
+  let lastPdf = null, helperId = 0;
+  fileInput?.addEventListener('change', () => { const f = fileInput.files?.[0]; if(f && /\.pdf$/i.test(f.name)) lastPdf = f; });
+  const helperReady = () => document.documentElement.dataset.wilsyHelper === '2';
+  const replies = new Map(), rows = new Map(); // job id → {job, status}
+  const askHelper = (type, body = {}) => new Promise(resolve => {
+    const id = ++helperId; replies.set(id, resolve);
+    window.postMessage({source: 'wilsy-page', type, id, ...body}, location.origin);
+    setTimeout(() => { if(replies.has(id)) { replies.delete(id); resolve({error: 'The WILSY Apply Helper didn’t answer. Reload this page and try again.'}); } }, 15000);
+  });
+  const STATUS = {queued: 'Waiting', sending: 'Sending…', applying: 'Applying…', applied: 'Applied ✓', waiting: 'Needs you on its tab', skipped: 'Skipped', failed: 'Not sent', manual: 'Use Apply one by one'};
+  const markApplied = job => { try { writeTracker(localStorage, trackJob(readTracker(localStorage), {id: job.id, ...snapshot(job, {path: jobPath(job)})}, 'applied')); } catch {} };
+  function setRow(id, status, note = '') {
+    const row = rows.get(String(id)); if(!row) return;
+    if(row.status !== 'applied' && status === 'applied') markApplied(row.job);
+    row.status = status; row.note = note;
+    const li = autoBody.querySelector(`[data-auto-row="${CSS.escape(String(id))}"]`);
+    if(li) { li.className = `is-${status}`; li.lastElementChild.textContent = STATUS[status] + (note ? ` (${note})` : ''); }
+    const done = [...rows.values()].filter(r => r.status === 'applied').length;
+    const summary = autoBody.querySelector('[data-auto-summary]'); if(summary) summary.textContent = `Applied to ${done} of ${rows.size}.`;
+  }
+  window.addEventListener('message', event => {
+    if(event.source !== window || event.origin !== location.origin || event.data?.source !== 'wilsy-helper') return;
+    const m = event.data;
+    if(m.type === 'reply' && replies.has(m.id)) { replies.get(m.id)(m.reply || {}); replies.delete(m.id); }
+    if(m.type === 'auto-progress' && rows.size) {
+      const order = [...rows.values()].filter(r => r.via === 'helper');
+      order.forEach((r, i) => {
+        const result = m.results?.[r.job.id];
+        if(result) setRow(r.job.id, result.status === 'applied' ? 'applied' : 'skipped', result.status === 'applied' ? '' : result.detail);
+        else if(i === m.index && m.running) setRow(r.job.id, m.waiting ? 'waiting' : 'applying', m.waiting || '');
+      });
+      if(m.finished) { const stop = autoBody.querySelector('[data-auto-stop]'); if(stop) stop.hidden = true; }
+    }
+  });
+  const fileBase64 = file => new Promise((resolve, reject) => { const r = new FileReader(); r.onload = () => resolve(String(r.result).split(',')[1] || ''); r.onerror = reject; r.readAsDataURL(file); });
+
+  function autoForm() {
+    const c = resumeContacts(resume.value), jobs = [...queue.values()];
+    autoBody.innerHTML = `<form class="auto-apply-form" novalidate><p class="eyebrow">AUTO APPLY · ${jobs.length} JOB${jobs.length === 1 ? '' : 'S'}</p><h2 id="auto-apply-title">Apply to ${jobs.length} job${jobs.length === 1 ? '' : 's'} in your name</h2>
+      <p class="salary-note">Check your details. They go into each application with your resume.</p>
+      <div class="auto-apply-grid"><div class="calc-field"><label for="aa-name">Full name</label><input id="aa-name" name="name" autocomplete="name" required maxlength="120" value="${e(c.name)}"></div>
+      <div class="calc-field"><label for="aa-email">Email</label><input id="aa-email" name="email" type="email" autocomplete="email" required maxlength="200" value="${e(c.email)}"></div>
+      <div class="calc-field"><label for="aa-phone">Phone</label><input id="aa-phone" name="phone" type="tel" autocomplete="tel" required maxlength="20" value="${e(c.phone)}"></div>
+      <div class="calc-field"><label for="aa-city">City</label><input id="aa-city" name="city" autocomplete="address-level2" maxlength="80"></div>
+      <div class="calc-field"><label for="aa-linkedin">LinkedIn (optional)</label><input id="aa-linkedin" name="linkedin" type="url" placeholder="https://" maxlength="300" value="${e(c.linkedin)}"></div>
+      <div class="calc-field"><label for="aa-github">GitHub or portfolio (optional)</label><input id="aa-github" name="github" type="url" placeholder="https://" maxlength="300" value="${e(c.github || c.portfolio)}"></div></div>
+      <div class="calc-field"><label for="aa-resume">Resume PDF (up to 3 MB)</label><input id="aa-resume" name="resume" type="file" accept="application/pdf,.pdf"${lastPdf ? '' : ' required'}>${lastPdf ? `<p class="salary-note">Using ${e(lastPdf.name)}, the file you uploaded. Choose another to change it.</p>` : ''}</div>
+      <label class="calc-check easy-apply-consent"><input type="checkbox" name="consent" value="yes" required> <span>Apply to these ${jobs.length} job${jobs.length === 1 ? '' : 's'} in my name with these details and my resume.</span></label>
+      <p class="account-message" role="status" aria-live="polite" data-auto-message></p>
+      <div class="queue-actions"><button class="primary-button" type="submit">Start auto apply</button><button class="text-button" type="button" data-auto-close>Cancel</button></div></form>`;
+  }
+  bar.querySelector('[data-auto-start]')?.addEventListener('click', () => { if(!queue.size) return; autoForm(); autoDialog.showModal(); autoBody.querySelector('input:invalid, input')?.focus(); });
+  autoDialog?.addEventListener('click', async event => {
+    if(event.target === autoDialog || event.target.closest('[data-auto-close]')) return autoDialog.close();
+    if(event.target.closest('[data-auto-stop]')) { await askHelper('auto-stop'); event.target.closest('[data-auto-stop]').hidden = true; }
+    if(event.target.closest('[data-auto-one-by-one]')) { autoDialog.close(); bar.querySelector('[data-queue-start]').click(); }
+  });
+  autoDialog?.addEventListener('submit', async event => {
+    event.preventDefault();
+    const form = event.target, message = form.querySelector('[data-auto-message]');
+    if(!form.reportValidity()) return;
+    const file = form.resume.files?.[0] || lastPdf;
+    if(!file) { message.textContent = 'Choose your resume PDF.'; return; }
+    if(file.size > 3 * 1024 * 1024 || !/\.pdf$/i.test(file.name)) { message.textContent = 'Your resume must be a PDF under 3 MB.'; return; }
+    for(const k of ['linkedin', 'github']) if(form[k].value && !/^https:\/\//i.test(form[k].value)) { message.textContent = 'Links must start with https://'; return; }
+    const name = form.name.value.trim().split(/\s+/), details = {name: form.name.value.trim(), email: form.email.value.trim(), phone: form.phone.value.trim(), city: form.city.value.trim(), linkedin: form.linkedin.value.trim(), github: form.github.value.trim()};
+    const jobs = [...queue.values()].map(r => r.job);
+    rows.clear(); jobs.forEach(job => rows.set(String(job.id), {job, status: 'queued', via: ''}));
+    autoBody.innerHTML = `<p class="eyebrow">AUTO APPLY</p><h2 id="auto-apply-title">Applying to ${jobs.length} job${jobs.length === 1 ? '' : 's'}</h2><p data-auto-summary>Applied to 0 of ${jobs.length}.</p>
+      <ol class="auto-apply-progress">${jobs.map(job => `<li data-auto-row="${e(String(job.id))}" class="is-queued"><span>${e(job.title)} · ${e(job.company)}</span><span>${STATUS.queued}</span></li>`).join('')}</ol>
+      <div data-auto-note></div><div class="queue-actions"><button class="secondary-button" type="button" data-auto-stop hidden>Stop</button><button class="text-button" type="button" data-auto-close>Close (applying carries on)</button></div>`;
+    track('tool_use', {tool: 'auto_apply', jobs: jobs.length});
+
+    // 1. Easy Apply jobs: sent by WILSY.
+    const others = [];
+    for(const job of jobs) {
+      let easy = false;
+      try { easy = !!(await (await fetch(`/api/apply?job=${encodeURIComponent(job.id)}`)).json()).easy; } catch {}
+      if(!easy) { others.push(job); continue; }
+      rows.get(String(job.id)).via = 'wilsy'; setRow(job.id, 'sending');
+      const data = new FormData();
+      Object.entries({job_id: job.id, name: details.name, email: details.email, phone: details.phone, linkedin: details.linkedin || details.github, consent: 'yes'}).forEach(([k, v]) => data.set(k, v));
+      data.set('resume', file, file.name);
+      try {
+        const res = await fetch('/api/apply', {method: 'POST', body: data}), out = await res.json().catch(() => ({}));
+        setRow(job.id, res.ok && out.ok ? 'applied' : 'failed', res.ok ? '' : (out.error || '').slice(0, 60));
+      } catch { setRow(job.id, 'failed', 'offline'); }
+    }
+    // 2. Everything else: the extension, when it's installed.
+    const withLink = others.filter(job => applyUrl(job.apply_url));
+    others.filter(job => !applyUrl(job.apply_url)).forEach(job => setRow(job.id, 'skipped', 'no apply link'));
+    const note = autoBody.querySelector('[data-auto-note]');
+    if(!withLink.length) return;
+    if(!helperReady()) {
+      withLink.forEach(job => setRow(job.id, 'manual'));
+      note.innerHTML = `<div class="auto-apply-install"><strong>Install the free WILSY Apply Helper to auto apply to ${withLink.length} more job${withLink.length === 1 ? '' : 's'}.</strong><ol><li>Download the <a href="https://github.com/JakkulaVeerababu/Wilsy/tree/main/extension" target="_blank" rel="noopener noreferrer">extension folder</a> (Code → Download ZIP, then unzip).</li><li>Open <code>chrome://extensions</code>, turn on Developer mode, click Load unpacked and pick the <code>extension</code> folder.</li><li>Reload this page and press Auto apply again.</li></ol><p>Or <button class="text-button" type="button" data-auto-one-by-one>apply one by one</button> now.</p></div>`;
+      return;
+    }
+    withLink.forEach(job => { rows.get(String(job.id)).via = 'helper'; });
+    note.innerHTML = '<p class="salary-note">The WILSY Apply Helper is opening each job in a new tab. When a site asks you to prove you’re human or answer a question, go to that tab, do it, press Submit and click “I submitted it”. Keep this tab open to see progress.</p>';
+    const reply = await askHelper('auto-start', {
+      jobs: withLink.map(job => ({id: String(job.id), title: job.title, company: job.company, url: applyUrl(job.apply_url)})),
+      profile: {firstName: name[0], lastName: name.slice(1).join(' '), email: details.email, phone: details.phone, location: details.city, linkedin: details.linkedin, github: details.github},
+      resume: {name: file.name, content: await fileBase64(file)}});
+    if(reply.error) { withLink.forEach(job => setRow(job.id, 'manual')); note.innerHTML = `<p class="account-warning">${e(reply.error)}</p>`; return; }
+    autoBody.querySelector('[data-auto-stop]').hidden = false;
   });
   fillYears();
 }

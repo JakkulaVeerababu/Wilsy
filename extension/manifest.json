@@ -1,10 +1,17 @@
 {
   "manifest_version": 3,
   "name": "WILSY Apply Helper",
-  "version": "1.0.0",
-  "description": "Fills your name, email, phone and links into job application forms when you click. You check everything and press Submit yourself.",
-  "homepage_url": "https://www.wilsy.in/tools",
-  "permissions": ["activeTab", "scripting", "storage"],
+  "version": "2.0.0",
+  "description": "Auto apply to the jobs you pick on wilsy.in: fills each form, attaches your resume and submits. Stops for you when a site asks you to prove you're human.",
+  "homepage_url": "https://www.wilsy.in/resume-match",
+  "permissions": ["activeTab", "scripting", "storage", "tabs"],
+  "host_permissions": ["https://*/*"],
+  "background": {"service_worker": "auto.js"},
+  "content_scripts": [{
+    "matches": ["https://www.wilsy.in/*", "https://wilsy.in/*", "http://127.0.0.1/*", "http://localhost/*"],
+    "js": ["wilsy-bridge.js"],
+    "run_at": "document_start"
+  }],
   "action": {"default_popup": "popup.html", "default_title": "WILSY Apply Helper", "default_icon": {"128": "icon-128.png"}},
   "options_page": "options.html",
   "icons": {"128": "icon-128.png"}

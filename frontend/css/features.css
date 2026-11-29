@@ -1090,3 +1090,16 @@ html.dark-theme .partners-card-chips span{background:#1b2547}
 .dsa-page .tree-node.level-0{border-left-width:1px;padding-left:14px}.dsa-page .tree-node.level-0::before{content:"";position:absolute;left:5px;top:8px;bottom:8px;width:3px;border-radius:999px;background:var(--node-color)}
 html.dark-theme .quiet-callout,html.dark-theme .workspace-status:not(:empty){border-color:var(--line)!important}
 html.dark-theme .quiet-callout::before,html.dark-theme .workspace-status:not(:empty)::before{background:#6d9bff}
+
+/* Auto apply dialog. */
+.auto-apply-form{display:grid;gap:12px}
+.auto-apply-form .calc-field{margin:0}
+.auto-apply-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.auto-apply-progress{display:grid;gap:6px;margin:12px 0;padding:0;list-style:none;max-height:46vh;overflow:auto}
+.auto-apply-progress li{display:flex;justify-content:space-between;gap:12px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;font-size:14px}
+.auto-apply-progress li span:last-child{flex:none;font-weight:650}
+.auto-apply-progress .is-applied span:last-child{color:#0f6b34}
+.auto-apply-progress .is-waiting span:last-child{color:#7a4f00}
+.auto-apply-progress .is-skipped span:last-child{color:var(--muted-strong)}
+.auto-apply-install{padding:12px 14px;border-radius:12px;background:var(--surface-subtle);font-size:14px;line-height:1.55}
+.auto-apply-install ol{margin:6px 0 0;padding-left:20px}

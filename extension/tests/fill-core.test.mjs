@@ -38,11 +38,17 @@ test('Values come only from the saved profile; a full name joins first and last'
   assert.equal(valueFor('fullName', null), '');
 });
 
-test('The extension asks for no host access and never submits', () => {
+test('The click-to-fill helper never submits; auto apply starts only from wilsy.in and never touches a CAPTCHA', () => {
   const manifest = JSON.parse(fs.readFileSync(new URL('../manifest.json', import.meta.url), 'utf8'));
-  assert.deepEqual(manifest.permissions.sort(), ['activeTab', 'scripting', 'storage']);
-  assert.equal(manifest.host_permissions, undefined);
-  assert.equal(manifest.content_scripts, undefined, 'runs only when clicked');
+  assert.deepEqual(manifest.permissions.sort(), ['activeTab', 'scripting', 'storage', 'tabs']);
+  assert.deepEqual(manifest.content_scripts.map(c => c.js), [['wilsy-bridge.js']], 'the only script on every page is the bridge');
+  assert.ok(manifest.content_scripts[0].matches.every(m => /wilsy\.in|127\.0\.0\.1|localhost/.test(m)), 'the bridge runs on wilsy.in only');
   const fill = fs.readFileSync(new URL('../fill.js', import.meta.url), 'utf8');
   assert.doesNotMatch(fill, /\.submit\(|requestSubmit|type="?submit"?\]?'?\)?\.click/);
+  const auto = fs.readFileSync(new URL('../auto.js', import.meta.url), 'utf8');
+  assert.match(auto, /Only wilsy\.in can start auto apply/);
+  const run = fs.readFileSync(new URL('../apply-run.js', import.meta.url), 'utf8');
+  // A CAPTCHA is only detected, to stop and ask the person: never clicked, typed into or sent anywhere.
+  assert.doesNotMatch(run, /recaptcha[^\n]*\.click|captcha[^\n]*(solve|token|2captcha|anticaptcha|capsolver)/i);
+  assert.match(run, /askPerson\(parts\.join\(' '\), captcha \? 'captcha'/);
 });
