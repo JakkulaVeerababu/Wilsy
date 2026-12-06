@@ -60,12 +60,15 @@ export async function searchJobs(filters,offset=0,signal){
 // Job functions go through /api/jobs-rpc on wilsy.in, which reads the jobs database (Heroku Postgres once
 // JOBS_DATABASE_URL is set). Elsewhere, such as local previews of the built site, they call Supabase directly.
 export async function jobCall(name,body,signal){
-  if(!cachedSearchHost())return databaseRequest('rpc/'+name,{body,signal});
-  const timeout=AbortSignal.timeout(15000);
-  const response=await fetch('/api/jobs-rpc?fn='+encodeURIComponent(name),{method:'POST',headers:{'Content-Type':'application/json'},
-    body:JSON.stringify(body),signal:signal?AbortSignal.any([signal,timeout]):timeout});
-  if(!response.ok)throw new Error(`Job data unavailable (${response.status})`);
-  return response.json();
+  if(cachedSearchHost()){
+    try{
+      const timeout=AbortSignal.timeout(8000);
+      const response=await fetch('/api/jobs-rpc?fn='+encodeURIComponent(name),{method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify(body),signal:signal?AbortSignal.any([signal,timeout]):timeout});
+      if(response.ok)return response.json();
+    }catch(error){if(signal?.aborted)throw error;}
+  }
+  return databaseRequest('rpc/'+name,{body,signal});
 }
 export const jobFacets=()=>jobCall('wilsy_job_facets',{});
 export const jobHistory=id=>jobCall('wilsy_job_history',{job_id:Number(id)});
