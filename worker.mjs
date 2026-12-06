@@ -25,15 +25,44 @@ async function runWithHeroku(env, ctx, handler, request) {
   }
 }
 
+function applyAssetHeaders(pathname, response) {
+  const headers = new Headers(response.headers);
+  headers.set('X-Content-Type-Options', 'nosniff');
+  headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
+  headers.set('Strict-Transport-Security', 'max-age=63072000; includeSubDomains');
+  headers.set('Cross-Origin-Opener-Policy', 'same-origin-allow-popups');
+  if (pathname !== '/embed' && pathname !== '/embed.html') {
+    headers.set('X-Frame-Options', 'DENY');
+  }
+
+  if (pathname.startsWith('/assets/fonts/') || pathname.startsWith('/css/b-')) {
+    headers.set('Cache-Control', 'public, max-age=31536000, immutable');
+  } else if (pathname.startsWith('/assets/logos/') || pathname.startsWith('/assets/hackathons/')) {
+    headers.set('Cache-Control', 'public, max-age=604800, stale-while-revalidate=2592000');
+  } else if (pathname.startsWith('/js/') || pathname.startsWith('/data/')) {
+    headers.set('Cache-Control', 'public, max-age=300, stale-while-revalidate=3600');
+  }
+
+  return new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers,
+  });
+}
+
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
+    if (url.pathname === '/research') {
+      return Response.redirect(new URL('/mathematical-sciences/pi-profile', url), 302);
+    }
     if (url.pathname === '/api/search' && request.method === 'GET') {
       return runWithHeroku(env, ctx, createSearchHandler, request);
     }
     if (url.pathname === '/api/jobs-rpc' && request.method === 'POST') {
       return runWithHeroku(env, ctx, createJobsRpcHandler, request);
     }
-    return env.ASSETS.fetch(request);
+    const response = await env.ASSETS.fetch(request);
+    return applyAssetHeaders(url.pathname, response);
   },
 };
