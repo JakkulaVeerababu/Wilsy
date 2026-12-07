@@ -1,10 +1,18 @@
 {
-  "name": "wilsy",
-  "main": "worker.mjs",
-  "compatibility_date": "2026-12-06",
-  "compatibility_flags": ["nodejs_compat"],
-  "assets": {
-    "directory": "./frontend/dist",
-    "binding": "ASSETS"
-  }
+	"name": "wilsy",
+	"main": "worker.mjs",
+	"compatibility_date": "2026-12-06",
+	"compatibility_flags": [
+		"nodejs_compat"
+	],
+	"assets": {
+		"directory": "./frontend/dist",
+		"binding": "ASSETS"
+	},
+	"hyperdrive": [
+		{
+			"binding": "HYPERDRIVE",
+			"id": "75bc226da04043d7a2fe36f87f6c773e"
+		}
+	]
 }

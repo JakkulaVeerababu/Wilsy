@@ -5,21 +5,31 @@ import {createJobsRpcHandler} from './frontend/scripts/jobs-rpc-handler.mjs';
 
 async function runWithHeroku(env, ctx, handler, request) {
   let client;
+  const usingHyperdrive = Boolean(env.HYPERDRIVE?.connectionString);
+  const dbEnv = usingHyperdrive ? {...env, JOBS_DATABASE_URL: env.HYPERDRIVE.connectionString} : env;
   const connect = async (url) => {
     if (!client) {
       client = new pg.Client({
         connectionString: url,
-        ssl: {rejectUnauthorized: false},
+        ...(usingHyperdrive ? {} : {ssl: {rejectUnauthorized: false}}),
         connectionTimeoutMillis: 5000,
         statement_timeout: 8000,
       });
-      await client.connect();
+      await client.connect().catch((err) => {
+        console.error('pg connect error:', err?.message || err, err?.code);
+        throw err;
+      });
     }
     return client;
   };
   try {
-    const jobsRequest = createJobsRequest({env, connect});
-    return await handler({request: jobsRequest})(request);
+    const jobsRequest = createJobsRequest({env: dbEnv, connect});
+    const res = await handler({request: jobsRequest})(request);
+    if (res.status >= 500) console.error('Handler returned', res.status);
+    return res;
+  } catch (err) {
+    console.error('Worker DB error:', err?.message || err, err?.stack);
+    throw err;
   } finally {
     if (client) ctx.waitUntil(client.end().catch(() => {}));
   }
