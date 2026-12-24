@@ -7,6 +7,13 @@ import {programStatus} from '../scripts/programs-pages.mjs';
 
 const root=path.resolve('dist');
 const page=route=>fs.readFile(path.join(root,route+'.html'),'utf8');
+// The status a curated page should show, from its announced dates at the moment the page was built,
+// so these checks keep working after a deadline passes.
+const builtStatus=async(section,slug)=>{
+  const data=JSON.parse(await fs.readFile(path.resolve('data',section+'.json'),'utf8'));
+  const built=(await fs.stat(path.join(root,section,slug+'.html'))).mtimeMs;
+  return programStatus(data.items.find(p=>p.slug===slug),built).text;
+};
 
 test('Competition and contest filters read from the address keep only known values',()=>{
   const s=readOpportunityState('competition','?q=brand&subtype=case&mode=online&when=week&cash=yes&sort=new&page=3&item=42&evil=1');
@@ -86,14 +93,18 @@ test('Research internship and scholarship data cite official HTTPS pages and are
 
 test('Research internships and scholarships show announced dates only, and say when a page is not checked daily',async()=>{
   const research=await page('research-internships'),scholarships=await page('scholarships');
-  assert.match(research,/Open until 30 November 2026/,'the academies’ fellowship shows its announced deadline');
+  const srfp=await page('research-internships/science-academies-srfp'),srfpStatus=await builtStatus('research-internships','science-academies-srfp');
+  assert.ok(srfp.includes(`>${srfpStatus}<`),`the academies’ fellowship page shows its announced status: ${srfpStatus}`);
+  const srfpCard=research.split('<article').find(card=>card.includes('href="/research-internships/science-academies-srfp"'));
+  assert.ok(srfpCard?.includes(`>${srfpStatus}<`),`and so does its card: ${srfpStatus}`);
   assert.match(research,/WILSY checks 6 of those pages every day/);
   assert.match(scholarships,/State scholarship portals/);assert.match(scholarships,/href="https:\/\/telanganaepass\.cgg\.gov\.in\/"/);
   const srip=await page('research-internships/iit-gandhinagar-srip');
   assert.match(srip,/WILSY updates this page when they are\./);assert.doesNotMatch(srip,/checks the official page every day/);
   assert.match(srip,/₹175 a day/,'fees are shown as the official site states them');
   const pragati=await page('scholarships/aicte-pragati');
-  assert.match(pragati,/Open until 30 November 2026/);assert.match(pragati,/<dt>Amount<\/dt>/);
+  const pragatiStatus=await builtStatus('scholarships','aicte-pragati');
+  assert.ok(pragati.includes(`>${pragatiStatus}<`),`AICTE Pragati shows its announced status: ${pragatiStatus}`);assert.match(pragati,/<dt>Amount<\/dt>/);
   assert.match(pragati,/subject=Scholarship%20correction%3A%20AICTE%20Pragati/);
 });
 
