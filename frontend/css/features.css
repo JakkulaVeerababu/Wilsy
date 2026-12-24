@@ -1103,3 +1103,30 @@ html.dark-theme .quiet-callout::before,html.dark-theme .workspace-status:not(:em
 .auto-apply-progress .is-skipped span:last-child{color:var(--muted-strong)}
 .auto-apply-install{padding:12px 14px;border-radius:12px;background:var(--surface-subtle);font-size:14px;line-height:1.55}
 .auto-apply-install ol{margin:6px 0 0;padding-left:20px}
+
+/* Moving between pages cross-fades instead of flashing, with the header held still. Browsers without
+   cross-page view transitions just load the page. */
+@media(prefers-reduced-motion:no-preference){@view-transition{navigation:auto}}
+.site-header{view-transition-name:site-header}
+::view-transition-old(root),::view-transition-new(root){animation-duration:.22s}
+
+/* Jobs page on wide screens: a shorter header, so results start higher. The search sits across the edge of the
+   blue, which fades out behind it, and the filter panel shows its scrollbar only while in use. */
+@media(min-width:761px){
+  html body.jobs-page .jobs-page-heading{align-items:center!important;padding-block:clamp(28px,3vw,44px) 40px!important;margin-bottom:0!important}
+  html body.jobs-page .jobs-page-heading h1{max-width:none!important;margin-block:12px 12px!important}
+  html body.jobs-page .jobs-page-heading::before{bottom:-78px!important;border:0!important;background:linear-gradient(180deg,transparent calc(100% - 118px),color-mix(in srgb,var(--paper) 12%,transparent) calc(100% - 90px),color-mix(in srgb,var(--paper) 50%,transparent) calc(100% - 52px),color-mix(in srgb,var(--paper) 86%,transparent) calc(100% - 20px),var(--paper)),radial-gradient(60% 60% at 82% 0%,rgba(150,205,255,.34),transparent 70%),linear-gradient(180deg,#2453f3,#3a68ff)!important}
+  html.dark-theme body.jobs-page .jobs-page-heading::before{background:linear-gradient(180deg,transparent calc(100% - 118px),color-mix(in srgb,var(--paper) 50%,transparent) calc(100% - 52px),var(--paper)),linear-gradient(180deg,#0c1f86,#1a3dd6)!important}
+  html body.jobs-page .jobs-shell .jobs-search{background:var(--surface)!important;border:1px solid color-mix(in srgb,var(--ink) 8%,transparent)!important;box-shadow:0 26px 56px -26px rgba(18,44,150,.5),0 2px 6px rgba(18,44,150,.06)!important}
+  html body.jobs-page .jobs-search-tips{margin-top:18px}
+  html body.jobs-page .jobs-filters{scrollbar-width:thin;scrollbar-color:transparent transparent;transition:scrollbar-color .2s}
+  html body.jobs-page .jobs-filters:is(:hover,:focus-within){scrollbar-color:var(--line-strong) transparent}
+}
+/* The page-top blue ends just before its box does. The box can end part-way through a pixel, and that last row
+   showed as a thin blue line under the header; the same happened down the left side of the window. */
+html body :is(.jobs-page-heading,.gov-jobs-hero,.hack-hero,.dsa-intro,.page-shell>.intro,.editorial-hero,.profile-hero)[class]::before{width:calc(100vw + 2px)!important;margin-left:-1px!important;-webkit-mask-image:linear-gradient(#000 calc(100% - 4px),transparent calc(100% - 1px));mask-image:linear-gradient(#000 calc(100% - 4px),transparent calc(100% - 1px))}
+html body.jobs-page .jobs-filters .jobs-filter-heading+form>.extra-filters:first-child{margin-top:0;border-top:0}
+/* The logo keeps its own colours in the dark theme (styles.css inverts other drawings, which turned the W black). */
+html.dark-theme :is(.brand-logo,.partners-card-art svg){filter:none!important}
+/* The saved message's button matches its link. */
+html body .saved-notice>button{padding:0 8px;font-size:12px;font-weight:650}

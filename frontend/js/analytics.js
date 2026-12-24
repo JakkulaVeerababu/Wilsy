@@ -56,6 +56,7 @@ export function pageKind(pathname = '/') {
 // Links that leave WILSY for the employer's application page, by where they sit.
 export const APPLY_LINKS = [
   ['.job-result-card .job-apply-link','card'],
+  ['.board-apply','home_board'],
   ['.job-detail-actions a[target="_blank"]:not([data-share-whatsapp])','dialog'],
   ['.job-page-actions a[target="_blank"]:not([data-share-whatsapp])','job_page'],
   ['.compare-table a[target="_blank"]','compare'],

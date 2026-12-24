@@ -20,6 +20,18 @@ export function jobTags(job) {
   const values = [String(job.location || [job.city,job.state_region,job.country].filter(Boolean).join(', ')).replace(/(?:\s*,){2,}/g, ',').replace(/^[\s,]+|[\s,]+$/g, ''), known(job.work_mode) && label(job.work_mode), known(job.job_type) && label(job.job_type)];
   return [...new Set(values.filter(Boolean))].slice(0, 3).map(value => `<span>${e(value)}</span>`).join('');
 }
+/** Up to `n` jobs, one per company first, then the rest in their original order: a short list that
+ * is not filled by one employer's near-identical postings. */
+export function variedJobs(jobs = [], n = 6) {
+  const seen = new Set(), first = [], rest = [];
+  for(const job of jobs) {
+    const key = String(job.company_slug || job.company || '').trim().toLowerCase();
+    (key && seen.has(key) ? rest : first).push(job);
+    if(key) seen.add(key);
+  }
+  return [...first, ...rest].slice(0, n);
+}
+
 export function renderJobCard(job, {companies = [], fx, saved = [], comparison = [], interactive = false, compare = false, now = Date.now()} = {}) {
   const id = String(job.id), salary = jobSalary(job, fx), url = applyUrl(job.apply_url);
   const selected = saved.includes(id), compared = comparison.some(j => String(j.id) === id);

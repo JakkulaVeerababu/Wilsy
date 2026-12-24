@@ -19,7 +19,7 @@ Events never carry personal data: no email addresses, names, job ids, account id
 |---|---|---|
 | `search` | The search form is submitted on the home page or on /jobs. Filter clicks are not searches. | `page`: `home` or `jobs`. `filters`: see below. |
 | `job_open` | A job's details open in the /jobs dialog. | `via`: `list` (clicked in the results) or `link` (arrived with `?job=`, e.g. from the home page or a shared link). `mode`: the job's `remote`, `hybrid`, `onsite` or `unknown`. |
-| `apply_click` | A visitor follows an apply link to the employer's site (click or middle-click). | `from`: `card`, `dialog`, `job_page` or `compare`. `page`: `home`, `jobs`, `job` (a /jobs/&lt;id&gt; page), `landing`, `company` or `other`. |
+| `apply_click` | A visitor follows an apply link to the employer's site (click or middle-click). | `from`: `card`, `home_board` (the homepage jobs board), `dialog`, `job_page` or `compare`. `page`: `home`, `jobs`, `job` (a /jobs/&lt;id&gt; page), `landing`, `company` or `other`. |
 | `job_save` | A job is saved (not when it is removed). | `page`: `home`, `jobs` (a results card) or `dialog` (the job dialog). |
 | `search_save` | "Save this search" stores a search. | `filters`: see below. |
 | `sign_in` | Sign-in completes. | `method`: `email_code` (typed code), `google`, `github`, or `email_link` (the link in the sign-in email). |

@@ -41,7 +41,7 @@ export function documentPage({hero=true,title,description,route,body,active='',t
   const url = site.origin+canonicalRoute;
   const isHome = route === '/';
   const legacy = isHome || active==='dsa' ? [] : ['editorial',...(active==='jobs'?['jobs']:['hackathons','competitions','events','contests','open-source','research','scholarships','courses','grants'].includes(active)?['hackathons']:active==='government-jobs'?['government-jobs']:[]),'polish', 'refined',...(active==='jobs'?['job-workspace']:[])];
-  const pageCss = [...legacy,'tokens','electric','shell',...(isHome||active==='jobs'?['jobs-premium']:[]),...(isHome?['homepage']:active==='dsa'?['dsa']:[]),'premium','account','features'].map(name=>`<link rel="stylesheet" href="/css/${name}.css">`).join('');
+  const pageCss = [...legacy,'tokens','electric','shell',...(isHome||active==='jobs'?['jobs-premium']:[]),...(isHome?['homepage']:active==='dsa'?['dsa']:[]),'premium','account','features',...(isHome?['signature']:[])].map(name=>`<link rel="stylesheet" href="/css/${name}.css">`).join('');
   // Light mode by default; dark only when the visitor has chosen it with the toggle.
   // Before first paint: the dark theme, and whether someone is signed in (so "Create a free account" never flashes for them).
   const themeInit = "try{if(localStorage.getItem('theme')==='dark')document.documentElement.classList.add('dark-theme');var s=JSON.parse(localStorage.getItem('wilsy-auth')||'null');if(s&&s.access_token)document.documentElement.classList.add('is-signed-in')}catch{}";

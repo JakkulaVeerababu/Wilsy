@@ -51,7 +51,7 @@ test('Every event is documented, and apply clicks are detected on every apply li
   assert.match(jobsJs, /class="job-detail-actions"><a href="\$\{e\(url\)\}" target="_blank"/);
   assert.match(jobsJs, /compare-table[\s\S]*target="_blank" rel="noopener noreferrer" aria-label="Apply for/);
   assert.match(jobPages, /class="job-page-actions"><a class="primary-button"[^>]* href="\$\{e\(url\)\}" target="_blank"/);
-  assert.deepEqual(APPLY_LINKS.map(([, from]) => from), ['card', 'dialog', 'job_page', 'compare']);
+  assert.deepEqual(APPLY_LINKS.map(([, from]) => from), ['card', 'home_board', 'dialog', 'job_page', 'compare']);
 });
 
 test('The Search Console tag comes only from WILSY_GSC_TOKEN', async () => {

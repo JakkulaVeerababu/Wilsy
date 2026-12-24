@@ -1,7 +1,9 @@
-import {searchJobs,jobFacets} from './data-client.js';
+import {searchJobs,jobFacets,searchHackathons} from './data-client.js';
 import {escapeHtml as esc} from './directory-core.js';
 import {readState,stateQuery,readSaved,filterKeys} from './jobs-core.js';
-import {renderJobCard} from './job-card.js';
+import {variedJobs} from './job-card.js';
+import {boardRow, boardDetail, BOARD_SIZE} from './home-board.js';
+import {mountPaySlider} from './home-pay.js';
 import {isEditing,savedNotice,savedPlace,announceSaved} from './ui-helpers.js';
 import {track,filterSummary} from './analytics.js';
 
@@ -22,10 +24,31 @@ function initHome() {
     document.querySelectorAll('[data-save]').forEach(button=>{
       const active=saved.includes(button.dataset.save);
       button.hidden=false;button.textContent=active?'Saved':'Save';button.setAttribute('aria-pressed',String(active));
+      if(button.dataset.saveName)button.setAttribute('aria-label',`${active?'Unsave':'Save'} ${button.dataset.saveName}`);
     });
     $('.home-saved-link').hidden=!saved.length;
   }
-  const render = ()=>{$('#home-job-results').innerHTML=rows.slice(0,6).map(job=>renderJobCard(job,{companies,fx:initial.fx,saved,interactive:true})).join('');updateSaved();};
+  const board=$('#home-job-results'),list=board.querySelector('.board-list'),detail=board.querySelector('.board-detail');
+  let activeId=String(rows[0]?.id||'');
+  const options=()=>({companies,fx:initial.fx,saved,interactive:true});
+  function showDetail(id) {
+    const job=rows.find(j=>String(j.id)===id);if(!job||detail.firstElementChild?.dataset.boardDetail===id)return;
+    activeId=id;
+    list.querySelectorAll('[data-board-row]').forEach(row=>row.classList.toggle('is-active',row.dataset.boardRow===id));
+    detail.innerHTML=boardDetail(job,options());updateSaved();
+  }
+  const render = ()=>{
+    if(!rows.some(j=>String(j.id)===activeId))activeId=String(rows[0]?.id||'');
+    list.innerHTML=rows.map(job=>boardRow(job,{...options(),active:String(job.id)===activeId})).join('');
+    detail.innerHTML=boardDetail(rows.find(j=>String(j.id)===activeId),options());
+    board.classList.toggle('is-empty',!rows.length);updateSaved();
+  };
+  // Pointing at a role, or tabbing to it, shows it beside the list; opening it goes to its full page. The short
+  // wait keeps the panel still while the pointer crosses other rows on its way to the Apply button.
+  let hover;
+  list.addEventListener('pointerover',event=>{const row=event.target.closest('[data-board-row]');clearTimeout(hover);if(row&&event.pointerType==='mouse')hover=setTimeout(()=>showDetail(row.dataset.boardRow),90);});
+  list.addEventListener('pointerleave',()=>clearTimeout(hover));
+  list.addEventListener('focusin',event=>{const row=event.target.closest('[data-board-row]');if(row)showDetail(row.dataset.boardRow);});
   const showTabCount=(key,total)=>{const el=document.querySelector(`[data-job-tab="${key}"] [data-tab-count]`);if(el&&Number.isFinite(Number(total)))el.textContent=Number(total).toLocaleString('en-IN');};
   async function refresh(force=false) {
     if(!force&&(document.hidden||isEditing(document.activeElement)||$('#home-job-results').contains(document.activeElement)))return;
@@ -37,7 +60,7 @@ function initHome() {
     grid.setAttribute('aria-busy','false');grid.classList.remove('is-loading');
     if(result.status==='fulfilled'&&Array.isArray(result.value.jobs)){
       tabCache.set(key,result.value);showTabCount(key,result.value.total);
-      rows=result.value.jobs.slice(0,6);render();
+      rows=variedJobs(result.value.jobs,BOARD_SIZE);render();
       $('#home-jobs-status').textContent=rows.length?'Live collection refreshed. Confirm availability with the employer.':'No roles match this shortcut right now. Try another, or browse every job.';
     } else $('#home-jobs-status').textContent='Live refresh unavailable. Showing the dated snapshot; check availability on the employer’s site.';
   }
@@ -48,7 +71,7 @@ function initHome() {
     tab=button.dataset.jobTab;tabFilters=Object.fromEntries(new URLSearchParams(button.dataset.query));
     $('#home-jobs-all').href='/jobs'+(button.dataset.query?'?'+button.dataset.query:'');
     const cached=tabCache.get(tab);
-    if(cached){rows=cached.jobs.slice(0,6);render();}else $('#home-job-results').classList.add('is-loading');
+    if(cached){rows=variedJobs(cached.jobs,BOARD_SIZE);render();}else $('#home-job-results').classList.add('is-loading');
     $('#home-jobs-status').textContent='Loading roles…';
     refresh(true);
   });
@@ -56,6 +79,10 @@ function initHome() {
   mountScrollLight();
   mountRailNav();
   mountStats();
+  mountPaySlider(document.querySelector('[data-home-pay]'));
+  mountSpotlight();
+  mountHackathons(initial.fx);
+  import('./hero-light.js').then(m=>m.mountHeroLight(document.querySelector('.home-hero-light'))).catch(()=>{});
   const suggest=mountSuggest(()=>companies);
   updateSaved();
   // The form loads /jobs, so the event is queued and sent from there.
@@ -77,6 +104,41 @@ function initHome() {
   fetch('/data/company-index.json').then(r=>r.ok?r.json():[]).then(index=>{companies=index;return refresh();}).catch(()=>{});
   document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-lastUpdate>300000)refresh();});
   setInterval(refresh,300000);
+}
+
+// A soft light that follows the pointer inside a card's edge (CSS reads --mx and --my).
+function mountSpotlight() {
+  if(!matchMedia('(hover: hover) and (prefers-reduced-motion: no-preference)').matches)return;
+  document.querySelector('.home-shell').addEventListener('pointermove',event=>{
+    const card=event.target.closest?.('.home-tile,.home-dsa-banner,.home-featured-company,.tool-card,.home-steps>li');
+    if(!card)return;
+    const box=card.getBoundingClientRect();
+    card.style.setProperty('--mx',`${event.clientX-box.left}px`);card.style.setProperty('--my',`${event.clientY-box.top}px`);
+  },{passive:true});
+}
+
+// The hackathon tile names the next open events once it nears the screen. If the live list is
+// unavailable, the tile keeps its built-in lines.
+function mountHackathons(fx) {
+  const box=document.querySelector('[data-home-hacks]');
+  if(!box||!('IntersectionObserver' in window))return;
+  const observer=new IntersectionObserver(async([entry])=>{
+    if(!entry.isIntersecting)return;
+    observer.disconnect();
+    try{
+      const [{events},{prizeValue}]=await Promise.all([searchHackathons({sort:'found',cash:'yes'}),import('./hackathon-core.js')]);
+      const now=Date.now(),closes=event=>Date.parse(event.registration_deadline_at||event.ends_at||'');
+      const open=events.filter(event=>closes(event)>now+1728e5&&event.title).sort((a,b)=>closes(a)-closes(b)).slice(0,5);
+      if(open.length<3)return;
+      const day=new Intl.DateTimeFormat('en-IN',{day:'numeric',month:'short',timeZone:'Asia/Kolkata'});
+      box.innerHTML=open.map(event=>{
+        const prize=prizeValue({min:event.prize_pool_min,max:event.prize_pool_max,currency:event.prize_currency,raw:event.prize_text},fx).amount.replace(/ in cash prizes?$/i,'');
+        return `<span><b>${esc(event.title)}</b><small>${esc(prize)}</small><i>${esc(day.format(closes(event)))}</i></span>`;
+      }).join('');
+      box.classList.add('is-live');
+    }catch{}
+  },{rootMargin:'400px'});
+  observer.observe(box);
 }
 
 // Arrow buttons for the featured-company rail; they appear only when the rail actually scrolls.
