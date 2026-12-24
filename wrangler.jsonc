@@ -14,5 +14,7 @@
 			"binding": "HYPERDRIVE",
 			"id": "75bc226da04043d7a2fe36f87f6c773e"
 		}
-	]
+	],
+	// Branch builds (`wrangler preview`) need this section. It is empty on purpose: previews do not get the live jobs database.
+	"previews": {}
 }
